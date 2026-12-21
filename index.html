@@ -466,7 +466,7 @@ function exportBox(){ const st = boxStats(M); let cum = 0;
 
 /* ================= WASTE ================= */
 const P = () => S.waste.params;
-const STAT = ['Gözləyir','Təsdiqləndi','İmtina'], AKT = ['Var','Yoxdur'], ODE = ['Ödənilməyib','Ödənilib','Qismən'];
+const STAT = ['Gözləyir','Yoxlanmalıdır','Təsdiqləndi','İmtina'], AKT = ['Var','Yoxdur'], ODE = ['Ödənilməyib','Ödənilib','Qismən'];
 const WS = {
   meiset:{t:'Məişət tullantıları', unit:'konteyner', fields:[{k:'date',label:'Tarix',type:'date',req:true},{k:'nov',label:'Tullantı növü',def:'Məişət'},{k:'say',label:'Check-list konteyner sayı',type:'num',req:true},{k:'fakt',label:'Faktiki miqdar (m³)',type:'num'},
     {k:'hesabi',label:'Hesabi həcm (m³)',calc:v=>fmt2((num(v.say)||0)*P().konteynerHecm)},{k:'xerc',label:'Konteyner xərci (AZN)',calc:v=>fmt2((num(v.say)||0)*P().konteynerQiymet)},
@@ -688,6 +688,7 @@ function rAll(){
 function rSet(){
   let size = 0; try { size = (localStorage.getItem(LSK())||'').length; } catch(e) {}
   $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">${REHBER() ? 'Rəhbər paneli — üç şöbənin məlumatına buluddan baxış' : esc(R().name) + ' paneli. Məlumatlar bu kompüterdə və buludda saxlanılır.'}</p>${REHBER() ? rehberSettings() : shareSettings()}
+  ${!REHBER() && R().views.includes('box') ? `<div class="panel"><b>Köhnə jurnaldan köçürmə</b><p class="hint">Köhnə "Boks yuma və tullantı jurnalı" proqramında: Ayarlar → "Ehtiyat nüsxəni endir (.json)". Sonra həmin faylı burada seçin — boks, vaxtı bitmiş, təkrar emal və plastik qeydləri əlavə olunur, təkrarlananlar ötürülür.</p><button class="btn p" onclick="$('#fileIn').click()">Köhnə jurnaldan idxal et (.json)</button></div>` : ''}
   <div class="panel"><b>Panelin növü</b><p class="hint">Hazırda: <b>${REHBER() ? 'Rəhbər (baxış)' : esc(R().name) + ' — ' + esc(R().who)}</b>. Başqa şöbənin panelinə keçmək lazım olsa dəyişin (bu kompüterdəki məlumat silinmir).</p><button class="btn" onclick="changeRole()">Paneli dəyiş</button></div>
   <div class="panel"><b>Ehtiyat nüsxə</b><p class="hint">JSON faylı bütün məlumatları saxlayır. Başqa kompüterə keçirmək və ya bərpa etmək üçün istifadə edin.</p>
     <div class="row"><button class="btn p" onclick="backup()">Ehtiyat nüsxəni endir (.json)</button><button class="btn" onclick="$('#fileIn').click()">Ehtiyat nüsxədən bərpa et</button><button class="btn" onclick="exportAll()">Bu ayın hamısını Excel-ə ixrac</button></div>
@@ -703,8 +704,25 @@ function rSet(){
 function dl(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 function backup(){ dl(`AZZA_panel_ehtiyat_${todayISO()}.json`, new Blob([JSON.stringify(S, null, 1)], {type:'application/json'})); toast('Ehtiyat nüsxə endirildi'); }
 $('#fileIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader();
-  r.onload = () => { try { const d = JSON.parse(r.result); if (!d.shifts || !d.water || !d.vacation) throw 0; if (!confirm('Hazırki məlumatlar ehtiyat nüsxə ilə əvəz olunsun?')) return; S = d; base = null; save(); render(); toast('Bərpa olundu'); } catch(x) { alert('Fayl tanınmadı'); } };
+  r.onload = () => { try { const d = JSON.parse(r.result);
+    if (d.boxes && d.waste && !d.shifts) { if (!R().views.includes('box')) return alert('Bu fayl köhnə "Boks yuma və tullantı jurnalı"dır — onu Klininq panelində idxal edin'); const n = importOld(d); save(); render(); alert(`Köhnə jurnaldan əlavə edildi: boks ${n.box} gün, vaxtı bitmiş ${n.vaxti}, təkrar emal ${n.emal}, plastik ${n.plastik} qeyd. Təkrarlanan qeydlər ötürüldü.`); return; }
+    if (!d.shifts || !d.water || !d.vacation) throw 0; if (!confirm('Hazırki məlumatlar ehtiyat nüsxə ilə əvəz olunsun?')) return; S = d; base = null; save(); render(); toast('Bərpa olundu'); } catch(x) { alert('Fayl tanınmadı'); } };
   r.readAsText(f); e.target.value = ''; };
+/* --- köhnə "Boks yuma və tullantı jurnalı" (AZZA_Boks_Tullanti_Jurnali.html) idxalı --- */
+function importOld(d){
+  const n = {box:0, vaxti:0, emal:0, plastik:0};
+  const sig = (r, ks) => ks.map(k => String(r[k] ?? '').trim().toLowerCase()).join('|');
+  const ids = new Set(); idx(S) && Object.keys(idx(S)).forEach(k => ids.add(k));
+  if (d.boxes && d.boxes.targets && !S.boxes.rows.length) Object.assign(S.boxes.targets, d.boxes.targets);
+  const days = new Set(S.boxes.rows.map(r => r.date));
+  (d.boxes && d.boxes.rows || []).forEach(r => { if (!r.date || days.has(r.date) || ids.has(r.id)) return; days.add(r.date); S.boxes.rows.push({...r, id: r.id || uid()}); n.box++; });
+  const KS = {vaxti:['date','kg','masin','vaxt'], emal:['date','material','kg'], plastik:['date','hecm','say','qab']};
+  for (const t of ['vaxti','emal','plastik']) {
+    const have = new Set(S.waste[t].map(r => sig(r, KS[t])));
+    (d.waste[t] || []).forEach(r => { const g = sig(r, KS[t]); if (!r.date || have.has(g) || ids.has(r.id)) return; have.add(g); S.waste[t].push({...r, id: r.id || uid()}); n[t]++; });
+  }
+  return n;
+}
 function exportAll(){ toast('Fayllar endirilir...'); const v = R().views, q = [];
   if (v.includes('shift') && S.shifts.months[M]) q.push(exportShifts); if (v.includes('water')) q.push(exportWater); if (v.includes('box')) q.push(exportBox);
   if (v.includes('waste')) q.push(exportWaste); if (v.includes('vac')) q.push(exportVac); if (v.includes('eq')) q.push(exportEng);
