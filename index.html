@@ -204,7 +204,7 @@ function seedState(role){
   st.waste.emal = W.emal.rows.map(r => pick(r, {date:'Tarix',material:'Material növü',kg:'Miqdar (kg)',qiymet:'Qiymət (AZN/kg)',masin:'Nəqliyyat vasitəsi',surucu:'Sürücü',akt:'Qaimə / Akt №',odenis:'Ödəniş statusu',yoxlama:'Yoxlama statusu',qeyd:'Qeyd'}));
   st.waste.plastik = W.plastik.rows.map(r => pick(r, {date:'Tarix',qab:'Qab növü / ölçüsü',say:'Say (ədəd)',hecm:'Həcm (m³)',tarif:'Tarif (AZN/m³)',sirket:'06 Satılıb',masin:'Nəqliyyat vasitəsi',akt:'Akt №',aktVar:'Akt mövcuddur?',status:'Status',qeyd:'Qeyd'}));
   st.waste.cirkab = W.cirkab.rows.map(r => pick(r, {date:'Tarix',hecm:'Həcm (m³)',tarif:'Tarif (AZN/m³)',sirket:'Daşıyıcı şirkət',masin:'Nəqliyyat vasitəsi',surucu:'Sürücü',vaxt:'Daşınma vaxtı',yer:'Təhvil / boşaltma yeri',akt:'Akt №',aktVar:'Akt mövcuddur?',qeyd:'Qeyd'}));
-  st.waste.satis = W.satis.rows.map(r => pick(r, {date:'Tarix',menbe:'Mənbə',material:'Material növü',kg:'Satılan miqdar (kg)',qiymet:'Vahid qiymət (AZN/kg)',alici:'Alıcı',akt:'Qaimə / Akt №',odenis:'Ödəniş statusu',qeyd:'Qeyd'}));
+  st.waste.satis = W.satis.rows.map(r => pick(r, {date:'Tarix',menbe:'Mənbə',material:'Material növü',kg:'Satılan miqdar (kg)',eded:'Ədəd',qiymet:'Vahid qiymət (AZN/kg)',alici:'Alıcı',akt:'Qaimə / Akt №',odenis:'Ödəniş statusu',qeyd:'Qeyd'}));
   st.vacation = {openingDate: sd.vacation.openingDate,
     employees: sd.vacation.employees.map(e => ({id:uid(), ...e})),
     records: sd.vacation.records.map(r => ({id:uid(), ...r})),
@@ -549,9 +549,9 @@ const WS = {
     {k:'sirket',label:'Daşıyıcı şirkət',type:'list',opts:()=>uniq('cirkab','sirket')},{k:'masin',label:'Nəqliyyat vasitəsi'},{k:'surucu',label:'Sürücü'},{k:'vaxt',label:'Daşınma vaxtı',type:'time'},{k:'yer',label:'Təhvil yeri'},{k:'akt',label:'Akt №'},{k:'aktVar',label:'Akt mövcuddur?',type:'select',opts:AKT},{k:'qeyd',label:'Qeyd'}],
     cols:[['date','Tarix'],['hecm','Həcm m³',1],['tarif','Tarif',1],['mebleg','Məbləğ AZN',1],['sirket','Daşıyıcı'],['masin','Maşın'],['surucu','Sürücü'],['vaxt','Vaxt'],['akt','Akt №'],['aktVar','Akt']],
     calc:r=>({tarif:num(r.tarif)??P().cirkabTarif, mebleg:(num(r.hecm)||0)*(num(r.tarif)??P().cirkabTarif)}), money:'mebleg', qty:'hecm', moneyLabel:'xərc'},
-  satis:{t:'Satış', fields:[{k:'date',label:'Tarix',type:'date',req:true},{k:'menbe',label:'Mənbə',type:'select',opts:['03 Təkrar emal','04 Plastik','Digər']},{k:'material',label:'Material növü',type:'list',opts:()=>uniq('emal','material')},{k:'kg',label:'Satılan miqdar (kg)',type:'num',req:true},{k:'qiymet',label:'Vahid qiymət (AZN/kg)',type:'num'},{k:'mebleg',label:'Satış məbləği (AZN)',calc:v=>fmt2((num(v.kg)||0)*(num(v.qiymet)||0))},
+  satis:{t:'Satış', fields:[{k:'date',label:'Tarix',type:'date',req:true},{k:'menbe',label:'Mənbə',type:'select',opts:['03 Təkrar emal','04 Plastik','Digər']},{k:'material',label:'Material növü',type:'list',opts:()=>uniq('emal','material')},{k:'kg',label:'Satılan miqdar (kg)',type:'num',req:true},{k:'eded',label:'Ədəd (say)',type:'num'},{k:'qiymet',label:'Vahid qiymət (AZN/kg)',type:'num'},{k:'mebleg',label:'Satış məbləği (AZN)',calc:v=>fmt2((num(v.kg)||0)*(num(v.qiymet)||0))},
     {k:'alici',label:'Alıcı',type:'list',opts:()=>uniq('satis','alici')},{k:'akt',label:'Qaimə / Akt №'},{k:'odenis',label:'Ödəniş statusu',type:'select',opts:ODE},{k:'qeyd',label:'Qeyd (sürücü, maşın)'}],
-    cols:[['date','Tarix'],['menbe','Mənbə'],['material','Material'],['kg','Miqdar kg',1],['qiymet','Qiymət',1],['mebleg','Məbləğ AZN',1],['alici','Alıcı'],['akt','Akt №'],['odenis','Ödəniş'],['qeyd','Qeyd']],
+    cols:[['date','Tarix'],['menbe','Mənbə'],['material','Material'],['kg','Miqdar kg',1],['eded','Ədəd',1],['qiymet','Qiymət',1],['mebleg','Məbləğ AZN',1],['alici','Alıcı'],['akt','Akt №'],['odenis','Ödəniş'],['qeyd','Qeyd']],
     calc:r=>({mebleg:(num(r.kg)||0)*(num(r.qiymet)||0)}), money:'mebleg', qty:'kg', moneyLabel:'gəlir'}
 };
 for (const t in WS) { WS[t].fields.push({...FOTO, label:'Şəkillər (akt, qəbz, maşın)'}); }
@@ -567,7 +567,7 @@ function rWaste(){
     const sold = {}; wasteRows('satis', M).forEach(r => { const m = r.material||'—'; sold[m] = (sold[m]||0) + (num(r.kg)||0); });
     h += `<div class="panel"><b>Material üzrə (${monthName(M)})</b>` + table([{label:'Material',k:'m'},{label:'Yığılıb kg',n:1,f:r=>fmt(r.kg)},{label:'Satılıb kg',n:1,f:r=>fmt(sold[r.m]||0)},{label:'Anbarda qalıq kg',n:1,f:r=>fmt(r.kg-(sold[r.m]||0))},{label:'Dəyər AZN',n:1,f:r=>fmt2(r.v)}], Object.entries(by).map(([m,x])=>({m, kg:x.kg, v:x.m}))) + `</div>`; }
   const fixed = D.cols.map(([k,l,n]) => ({label:l, n, f: r => k==='date' ? dShow(r.date) : n ? (k===D.money||k==='qiymet'||k==='tarif'||k==='hesabi' ? fmt2(num(r[k])) : fmt(num(r[k]), num(r[k])%1?2:0)) : r[k]}));
-  const foot = D.cols.map(([k], i) => i===0 ? 'Cəmi' : k===D.money ? fmt2(sum(rows,r=>r[k])) : k===D.qty ? fmt(sum(rows,r=>r[k])) : '');
+  const foot = D.cols.map(([k], i) => i===0 ? 'Cəmi' : k===D.money ? fmt2(sum(rows,r=>r[k])) : k===D.qty || k==='eded' ? fmt(sum(rows,r=>num(r[k])||0)) : '');
   h += table([{label:'№',f:(r,i)=>i+1}, ...fixed, phCol], rows, r => modal(D.t, D.fields, r._r, v => Object.assign(r._r, v), () => S.waste[t] = S.waste[t].filter(x => x !== r._r)), ['',...foot,'']);
   $('#main').innerHTML = h;
 }
@@ -576,7 +576,7 @@ function addWaste(){ const t = sub.waste, D = WS[t]; const lastR = [...S.waste[t
   modal('Yeni qeyd — ' + D.t, D.fields, {...keep, date: todayISO().slice(0,7)===M ? todayISO() : `${M}-01`}, v => S.waste[t].push({id:uid(), ...v})); }
 function wasteParams(){ modal('Tariflər', [{k:'konteynerHecm',label:'1 konteyner həcmi (m³)',type:'num'},{k:'konteynerQiymet',label:'1 konteyner qiyməti (AZN)',type:'num'},{k:'vaxtiTarif',label:'Vaxtı bitmiş tarif (AZN/kg)',type:'num'},{k:'plastikTarif',label:'Plastik tarif (AZN/m³)',type:'num'},{k:'cirkabTarif',label:'Çirkab tarif (AZN/m³)',type:'num'}], P(), v => Object.assign(S.waste.params, v)); }
 function exportWaste(){ const sheets = Object.entries(WS).filter(([k]) => R().waste.includes(k)).map(([t, D]) => { const rows = wasteRows(t, M);
-  return {name:D.t.slice(0,31), widths:[5,...D.cols.map(([k])=>k==='date'?12:14)], rows:[[`${D.t} — ${monthName(M)}`], ['№', ...D.cols.map(c=>c[1])], ...rows.map((r,i) => [i+1, ...D.cols.map(([k,,n]) => k==='date'?dShow(r.date): n ? (num(r[k])==null?'':Math.round(num(r[k])*1000)/1000) : (r[k]??''))]), ['Cəmi', ...D.cols.map(([k]) => k===D.money?Math.round(sum(rows,r=>r[k])*100)/100 : k===D.qty?sum(rows,r=>r[k]):'')]]}; });
+  return {name:D.t.slice(0,31), widths:[5,...D.cols.map(([k])=>k==='date'?12:14)], rows:[[`${D.t} — ${monthName(M)}`], ['№', ...D.cols.map(c=>c[1])], ...rows.map((r,i) => [i+1, ...D.cols.map(([k,,n]) => k==='date'?dShow(r.date): n ? (num(r[k])==null?'':Math.round(num(r[k])*1000)/1000) : (r[k]??''))]), ['Cəmi', ...D.cols.map(([k]) => k===D.money?Math.round(sum(rows,r=>r[k])*100)/100 : k===D.qty||k==='eded'?sum(rows,r=>num(r[k])||0):'')]]}; });
   const ws = wasteSum(M); sheets.unshift({name:'Xülasə', widths:[30,12,14,16], rows:[[`Tullantılar — ${monthName(M)}`],['Jurnal','Qeyd sayı','Miqdar','Məbləğ AZN'], ...Object.entries(WS).filter(([k]) => R().waste.includes(k)).map(([t,D]) => [D.t, ws[t].n, Math.round(ws[t].qty*100)/100, Math.round(ws[t].money*100)/100])]});
   xlsx(`Tullantilar_${M}.xlsx`, sheets); }
 
