@@ -5,6 +5,7 @@
  *   db=asif    — Mühafizə xidməti (Asif)
  *   db=perviz  — Klininq şöbəsi (Pərviz)
  *   db=yaver   — Mühəndis xidməti (Yavər)
+ *   db=sehriyar — Təhvil və satış (Şəhriyar)
  * Rəhbər açarı (VIEW_KEY) üç bazanın hamısını OXUYA bilər, heç birinə yaza bilməz.
  * db parametri olmayan köhnə panel faylı avtomatik "asif" bazasına yazır.
  *
@@ -15,7 +16,8 @@
 const KEYS = {
   asif:   'ASIF_ACARI',
   perviz: 'PERVIZ_ACARI',
-  yaver:  'YAVER_ACARI'
+  yaver:  'YAVER_ACARI',
+  sehriyar: 'SEHRIYAR_ACARI'
 };
 const VIEW_KEY = 'REHBER_ACARI';
 

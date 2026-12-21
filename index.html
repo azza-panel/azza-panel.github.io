@@ -206,6 +206,7 @@ function ensure(st){ st = st || S; if (!st) return st;
   if (!st.eq) st.eq = {units:['Qazan-1','Qazan-2','Nasosxana','İstilik məntəqəsi','Çiller-1','Çiller-2','AHU-1','AHU-2'], rows:[]};
   if (!st.flt) st.flt = {rows:[]};
   if (!st.pm) st.pm = {rows:[], done:[]}; if (!st.pm.done) st.pm.done = [];
+  if (!st.scrap) st.scrap = {acc:[], sales:[]};
   return st; }
 function load(){
   try { const raw = localStorage.getItem(LSK()); if (raw) { S = JSON.parse(raw); ensure(); return; } } catch(e) {}
@@ -221,7 +222,7 @@ function save(silent){
 }
 
 /* ---------- navigation ---------- */
-const VIEWS = [['all','Ümumi baxış'],['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
+const VIEWS = [['all','Ümumi baxış'],['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['acc','Təhvil-qəbul aktı'],['sale','Satış'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
 let view = 'dash', M = '2026-11';
 const sub = {shiftGroup:0, waste:'meiset', vac:'bal', paint:null};
 function nav(){
@@ -242,7 +243,7 @@ function render(){ document.body.classList.toggle('ro', RO());
   if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && view !== 'all' && view !== 'set' && !R().views.includes(view)) view = 'dash';
   if (!['all','role','set'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
   const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO()) ? 'none' : '';
-  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, eq:rEq, flt:rFlt, pm:rPm, log:rLog, set:rSet})[view]();
+  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, log:rLog, set:rSet})[view]();
   if (RO() && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   setSync(); }
 
@@ -681,7 +682,17 @@ function dashData(role, ym){
     if (e.stopped.length) al.push(`<span class="tag warn">Avadanlıq</span> Dayanıb / təmirdə: ${e.stopped.map(x => esc(x.unit)).join(', ')}`);
     if (inMonth(td, ym) && (!e.last || e.last < addDays(td, -1))) al.push(`<span class="tag warn">Jurnal</span> Avadanlıq jurnalına ${e.last ? dShow(e.last) + ' tarixindən bəri' : 'hələ'} qeyd yazılmayıb`);
   }
-  if (!S.shifts.months[ym]) al.push(`<span class="tag warn">Növbə</span> ${monthName(ym)} üçün növbə qrafiki hələ yaradılmayıb`);
+  if (v.includes('sale')) {
+    const st = scrapStats(ym);
+    card('Qəbul (təhvil)', fmt(st.accKg) + ' kq', `${st.akts.length} akt · ${st.acc.length} sətir`);
+    card('Satılıb', fmt(st.saleKg) + ' kq', `${st.sales.length} satış`);
+    card('Satış məbləği', fmt2(st.saleSum) + ' ₼', monthName(ym), 'var(--ok)');
+    if (st.unpaid.length) al.push(`<span class="tag warn">Ödəniş</span> ${st.unpaid.length} satışın ödənişi alınmayıb — ${fmt2(sum(st.unpaid, r => r.mebleg))} ₼`);
+    if (st.noPhoto.length) al.push(`<span class="tag bad">Şəkil</span> ${st.noPhoto.length} satışda şəkil yoxdur (tərəzi / yük)`);
+    if (st.noDoc.length) al.push(`<span class="tag warn">Qaimə</span> ${st.noDoc.length} satışda qaimə/akt nömrəsi yazılmayıb`);
+    const neg = Object.entries(st.stock).filter(([, x]) => x.in - x.out < 0); if (neg.length) al.push(`<span class="tag bad">Qalıq</span> Qəbul edilməyən material satılıb: ${neg.map(([m]) => esc(m)).join(', ')}`);
+  }
+  if (v.includes('shift') && !S.shifts.months[ym]) al.push(`<span class="tag warn">Növbə</span> ${monthName(ym)} üçün növbə qrafiki hələ yaradılmayıb`);
   return {cards, al};
 }
 function cardsHtml(cards){ return `<div class="cards">${cards.map(c => `<div class="card"><div class="k">${c.k}</div><div class="v" ${c.color ? `style="color:${c.color}"` : ''}>${c.v}</div><div class="s">${c.s}</div></div>`).join('')}</div>`; }
@@ -698,6 +709,10 @@ function rDash(){
   if (v.includes('box')) { const b = boxStats(M), tT = BT.reduce((s,[k])=>s+(S.boxes.targets[k]||0),0); ch.push(`<div class="panel"><b>Boks yuma — gündəlik cəmi</b>${bars(b.rows.map(b.t), b.rows.map(r=>+r.date.slice(8)), {line:tT, lineLabel:'hədəf'})}</div>`); }
   if (v.includes('eq')) { const e = engStats(M), per = {}; e.flts.forEach(r => per[r.unit || '—'] = (per[r.unit || '—'] || 0) + 1); const ks = Object.keys(per);
     ch.push(`<div class="panel"><b>Bu ay nasazlıqlar — avadanlıq üzrə</b>${ks.length ? bars(ks.map(k => per[k]), ks) : '<p class="muted">Bu ay nasazlıq qeydə alınmayıb</p>'}</div>`); }
+  if (v.includes('sale')) { const st = scrapStats(M), d = {}; st.sales.forEach(r => d[r.date] = (d[r.date] || 0) + (num(r.ceki) || 0)); const ks = Object.keys(d).sort();
+    ch.push(`<div class="panel"><b>Satış — gündəlik çəki (kq)</b>${ks.length ? bars(ks.map(k => d[k]), ks.map(k => +k.slice(8))) : '<p class="muted">Bu ay satış yoxdur</p>'}</div>`);
+    const stock = Object.entries(st.stock).map(([m, x]) => [m, x.in - x.out]).filter(x => x[1]);
+    ch.push(`<div class="panel"><b>Anbar qalığı (kq)</b>${stock.length ? bars(stock.map(x => x[1]), stock.map(x => x[0].split(' ')[0])) : '<p class="muted">Qalıq yoxdur</p>'}</div>`); }
   if (ch.length) h += `<div class="two">${ch.join('')}</div>`;
   if (!RO()) {
     const q = [];
@@ -706,6 +721,7 @@ function rDash(){
     R().waste.forEach(t => q.push(`<button class="btn sm" onclick="sub.waste='${t}';addWaste()">${WS[t].t}</button>`));
     if (v.includes('eq')) q.push(`<button class="btn sm" onclick="addEq()">Jurnal qeydi</button>`, `<button class="btn sm" onclick="addFlt()">Nasazlıq</button>`);
     if (v.includes('vac')) q.push(`<button class="btn sm" onclick="addVac()">Məzuniyyət</button>`);
+    if (v.includes('acc')) q.push(`<button class="btn sm" onclick="addAcc()">Təhvil-qəbul</button>`, `<button class="btn sm" onclick="addSale()">Satış</button>`);
     h += `<div class="panel noprint quick"><b>Tez əlavə et:</b> ${q.join(' ')}</div>`;
   }
   $('#main').innerHTML = h;
@@ -774,7 +790,7 @@ function importOld(d){
 }
 function exportAll(){ toast('Fayllar endirilir...'); const v = R().views, q = [];
   if (v.includes('shift') && S.shifts.months[M]) q.push(exportShifts); if (v.includes('water')) q.push(exportWater); if (v.includes('box')) q.push(exportBox);
-  if (v.includes('waste')) q.push(exportWaste); if (v.includes('vac')) q.push(exportVac); if (v.includes('eq')) q.push(exportEng);
+  if (v.includes('waste')) q.push(exportWaste); if (v.includes('vac')) q.push(exportVac); if (v.includes('eq')) q.push(exportEng); if (v.includes('sale')) q.push(exportScrap);
   q.forEach((f, i) => setTimeout(f, i * 400)); }
 
 /* ================= XLSX WRITER (no library) ================= */
@@ -827,7 +843,9 @@ const ROLES = {
   perviz: {name:'Klininq şöbəsi', who:'Pərviz', desc:'Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbə qrafiki',
            views:['dash','shift','box','waste','log','set'], waste:['vaxti','emal','plastik'], groups:['klininq']},
   yaver:  {name:'Mühəndis xidməti', who:'Yavər', desc:'Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbə qrafiki',
-           views:['dash','shift','eq','flt','pm','log','set'], waste:[], groups:['mexanik']}
+           views:['dash','shift','eq','flt','pm','log','set'], waste:[], groups:['mexanik']},
+  sehriyar: {name:'Təhvil və satış', who:'Şəhriyar', desc:'İstismardan çıxan avadanlığın təhvil-qəbul aktı, metallom və materialların satışı (çəki, ədəd, şəkil)',
+           views:['dash','acc','sale','log','set'], waste:[], groups:[]}
 };
 const DEPS = Object.keys(ROLES);
 let DEP = 'asif', DBS = {}, DREV = {}, DSYNC = {};
@@ -899,7 +917,7 @@ async function idbSet(v){ try { const db = await idb(); await new Promise(res =>
 async function idbGet(){ try { const db = await idb(); return await new Promise(res => { const q = db.transaction('h').objectStore('h').get('file'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e) { return null; } }
 
 /* --- qeydlərin izlənməsi: hər qeydə dəyişmə vaxtı (_t), silinənlərə işarə (_del), jurnal (_log) --- */
-const SEC = [['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['shifts','Növbə qrafiki'],['water','Su sayğacı'],['boxes','Boks yuma'],['waste.meiset','Məişət tullantısı'],['waste.vaxti','Vaxtı bitmiş məhsul'],['waste.emal','Təkrar emal'],['waste.plastik','Plastik qablar'],['waste.cirkab','Çirkab sular'],['waste.satis','Satış'],['vacation.records','Məzuniyyət'],['vacation.employees','İşçilər'],['vacation.bgWork','Bayram günü işi'],['holidays','Bayram təqvimi']];
+const SEC = [['scrap.acc','Təhvil-qəbul'],['scrap.sales','Satış (metallom)'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['shifts','Növbə qrafiki'],['water','Su sayğacı'],['boxes','Boks yuma'],['waste.meiset','Məişət tullantısı'],['waste.vaxti','Vaxtı bitmiş məhsul'],['waste.emal','Təkrar emal'],['waste.plastik','Plastik qablar'],['waste.cirkab','Çirkab sular'],['waste.satis','Satış'],['vacation.records','Məzuniyyət'],['vacation.employees','İşçilər'],['vacation.bgWork','Bayram günü işi'],['holidays','Bayram təqvimi']];
 const secOf = p => (SEC.find(([k]) => p.startsWith(k)) || [, p])[1];
 function idx(o){ const out = {}; walk(o, '', out, true); return out; }
 function walk(o, path, out, root){
@@ -910,7 +928,7 @@ function walk(o, path, out, root){
 }
 function descOf(r, path){
   const m = /months\.(\d{4}-\d{2})/.exec(path || '');
-  return [m ? monthName(m[1]) : '', r.date ? dShow(r.date) : '', r.unit || '', r.work || '', r.problem ? String(r.problem).slice(0, 60) : '', r.start ? dShow(r.start) + (r.days ? ` (${r.days} gün)` : '') : '', r.name || '', r.material || '', r.mehsul || '',
+  return [m ? monthName(m[1]) : '', r.date ? dShow(r.date) : '', r.akt ? 'akt ' + r.akt : '', r.ad || '', r.unit || '', r.work || '', r.ceki ? r.ceki + ' kq' : '', r.alici || '', r.problem ? String(r.problem).slice(0, 60) : '', r.start ? dShow(r.start) + (r.days ? ` (${r.days} gün)` : '') : '', r.name || '', r.material || '', r.mehsul || '',
     r.reading != null && r.reading !== '' ? 'göstərici ' + r.reading : '', r.kg != null && r.kg !== '' ? r.kg + ' kg' : '', r.say != null && r.say !== '' && r.date ? r.say + ' ədəd' : '', r.goy != null && r.goy !== '' ? 'göy ' + r.goy : ''].filter(Boolean).join(' · ').slice(0, 140);
 }
 function stamp(){
@@ -1152,10 +1170,88 @@ function quickSheet(){
   R().waste.forEach(t => q.push(['🗑 ' + WS[t].t, `sub.waste='${t}';addWaste()`]));
   if (v.includes('eq')) q.push(['🔧 Avadanlıq jurnalı', 'addEq()'], ['⚠ Yeni nasazlıq', 'addFlt()']);
   if (v.includes('vac')) q.push(['🏖 Məzuniyyət', 'addVac()']);
+  if (v.includes('acc')) q.push(['📥 Təhvil-qəbul (avadanlıq)', 'addAcc()'], ['⚖ Satış (metallom və s.)', 'addSale()']);
   const bg = document.createElement('div'); bg.className = 'sheet';
   bg.innerHTML = `<div><b style="font-size:16px">Tez əlavə et</b>${q.map(([l, fn], i) => `<button class="btn" data-i="${i}">${l}</button>`).join('')}<button class="btn" data-x="1">Bağla</button></div>`;
   bg.onclick = e => { const b = e.target.closest('button'); if (e.target === bg || (b && b.dataset.x)) return bg.remove(); if (b && b.dataset.i != null) { bg.remove(); new Function(q[+b.dataset.i][1])(); } };
   document.body.appendChild(bg);
+}
+
+/* ================= TƏHVİL-QƏBUL VƏ SATIŞ (Şəhriyar) ================= */
+const MATS_S = ['Qara metal (metallom)','Əlvan metal — mis','Əlvan metal — alüminium','Paslanmayan polad','Kabel','Akkumulyator','Avadanlıq (bütöv)','Karton','Plastik','Digər'];
+const TREY = ['İşləkdir','Təmirə yararlıdır','Ehtiyat hissələri üçün yararlıdır','Yararsızdır'];
+const UNITS = ['ədəd','kq','metr','komplekt'];
+const scrapU = (t, k) => [...new Set(S.scrap[t].map(r => r[k]).filter(Boolean))];
+const ACCF = () => [{k:'date',label:'Tarix',type:'date',req:true},{k:'akt',label:'Akt №',type:'list',opts:() => scrapU('acc','akt').slice(-10)},
+  {k:'ad',label:'Avadanlığın / əşyanın adı',req:true},{k:'inv',label:'İnventar №'},{k:'material',label:'Material növü',type:'list',opts:() => [...new Set([...MATS_S, ...scrapU('acc','material')])]},
+  {k:'vahid',label:'Ölçü vahidi',type:'select',opts:UNITS},{k:'miqdar',label:'Miqdarı',type:'num',req:true},{k:'ceki',label:'Təxmini çəkisi, kq',type:'num'},
+  {k:'balans',label:'Balans dəyəri, AZN',type:'num'},{k:'veziyyet',label:'Vəziyyəti (qısa təsvir)',type:'textarea'},{k:'rey',label:'Texniki rəy',type:'select',opts:TREY},
+  {k:'reyVeren',label:'Rəyi verən (ad, soyad)',type:'list',opts:() => scrapU('acc','reyVeren')},{k:'tehvil',label:'Təhvil verdi (ad, soyad)',type:'list',opts:() => scrapU('acc','tehvil')},
+  {k:'qebul',label:'Qəbul etdi (ad, soyad)',type:'list',opts:() => scrapU('acc','qebul')},{...FOTO, label:'Şəkillər (avadanlıq, etiket, inventar №)'}];
+const SALEF = () => [{k:'date',label:'Tarix',type:'date',req:true},{k:'material',label:'Material növü',type:'list',opts:() => [...new Set([...MATS_S, ...scrapU('sales','material')])],req:true},
+  {k:'ceki',label:'Çəki, kq',type:'num',req:true},{k:'say',label:'Ədəd (varsa)',type:'num'},{k:'qiymet',label:'Vahid qiymət, AZN/kq',type:'num'},
+  {k:'mebleg',label:'Məbləğ, AZN',calc:v => fmt2((num(v.ceki) || 0) * (num(v.qiymet) || 0))},
+  {k:'alici',label:'Alıcı',type:'list',opts:() => scrapU('sales','alici'),req:true},{k:'masin',label:'Maşın nömrəsi',type:'list',opts:() => scrapU('sales','masin')},
+  {k:'qaime',label:'Qaimə / akt №'},{k:'odenis',label:'Ödəniş',type:'select',opts:ODE},{k:'qeyd',label:'Qeyd'},{...FOTO, label:'Şəkillər (tərəzi, yük, maşın, qəbz)'}];
+function addAcc(){ const last = [...S.scrap.acc].sort((a, b) => a.date.localeCompare(b.date)).pop() || {};
+  modal('Təhvil-qəbul — yeni sətir', ACCF(), {date: todayISO(), vahid:'ədəd', rey:'Yararsızdır', akt: last.date === todayISO() ? last.akt : '', tehvil: last.date === todayISO() ? last.tehvil : '', qebul: last.qebul || CFG.device || ''}, v => S.scrap.acc.push({id:uid(), ...v})); }
+function addSale(){ const last = [...S.scrap.sales].sort((a, b) => a.date.localeCompare(b.date)).pop() || {};
+  modal('Satış — yeni qeyd', SALEF(), {date: todayISO(), odenis:'Ödənilməyib', alici: last.alici || '', qiymet: last.qiymet ?? ''}, v => S.scrap.sales.push({id:uid(), ...v})); }
+function scrapStats(ym){
+  const acc = S.scrap.acc.filter(r => inMonth(r.date, ym)), sales = S.scrap.sales.filter(r => inMonth(r.date, ym)).map(r => ({...r, mebleg:(num(r.ceki) || 0) * (num(r.qiymet) || 0)}));
+  const stock = {}; S.scrap.acc.forEach(r => { const m = r.material || 'Digər'; stock[m] = stock[m] || {in:0, out:0}; stock[m].in += num(r.ceki) || 0; });
+  S.scrap.sales.forEach(r => { const m = r.material || 'Digər'; stock[m] = stock[m] || {in:0, out:0}; stock[m].out += num(r.ceki) || 0; });
+  const unpaid = S.scrap.sales.filter(r => r.odenis !== 'Ödənilib').map(r => ({...r, mebleg:(num(r.ceki) || 0) * (num(r.qiymet) || 0)}));
+  const noPhoto = sales.filter(r => !(Array.isArray(r.foto) && r.foto.length)), noDoc = sales.filter(r => !r.qaime);
+  return {acc, sales, stock, unpaid, noPhoto, noDoc, akts:[...new Set(acc.map(r => r.akt).filter(Boolean))], accKg:sum(acc, r => r.ceki), saleKg:sum(sales, r => r.ceki), saleSum:sum(sales, r => r.mebleg)};
+}
+function rAcc(){
+  const st = scrapStats(M), f = sub.akt || 'Hamısı', akts = ['Hamısı', ...st.akts];
+  const rows = st.acc.filter(r => f === 'Hamısı' || r.akt === f).sort((a, b) => b.date.localeCompare(a.date));
+  let h = `<h2>Təhvil-qəbul aktı</h2><p class="sub">${monthName(M)} — istismardan çıxarılmış avadanlıq və materialların qəbulu</p>` + cardsHtml([
+    {k:'Akt sayı', v:st.akts.length, s:monthName(M)}, {k:'Qəbul edilən sətir', v:st.acc.length, s:'cəmi ' + fmt(sum(st.acc, r => r.miqdar)) + ' vahid'},
+    {k:'Təxmini çəki', v:fmt(st.accKg) + ' kq', s:'qəbul edilən'}, {k:'Yararsız', v:st.acc.filter(r => r.rey === 'Yararsızdır').length, s:'texniki rəyə görə'}]);
+  h += `<div class="row noprint"><button class="btn p" onclick="addAcc()">+ Qəbul</button><select onchange="sub.akt=this.value;render()">${akts.map(x => `<option ${x === f ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    ${f !== 'Hamısı' ? `<button class="btn" onclick="exportAkt(sub.akt)">Akt ${esc(f)} — Excel</button>` : '<span class="hint">Aktı Excel formasında almaq üçün yuxarıdan Akt № seçin</span>'}<button class="btn" onclick="exportScrap()">Ay — Excel</button></div>`;
+  h += table([{label:'Tarix',f:r => dShow(r.date)},{k:'akt',label:'Akt №'},{k:'ad',label:'Avadanlıq'},{k:'inv',label:'İnv. №'},{k:'material',label:'Material'},{label:'Miqdar',n:1,f:r => `${fmt(num(r.miqdar), num(r.miqdar) % 1 ? 2 : 0)} ${r.vahid || ''}`},
+    {label:'Çəki kq',n:1,f:r => fmt(num(r.ceki), num(r.ceki) % 1 ? 1 : 0)},{k:'rey',label:'Texniki rəy'},{k:'tehvil',label:'Təhvil verdi'},{k:'qebul',label:'Qəbul etdi'},phCol],
+    rows, r => modal('Təhvil-qəbul', ACCF(), r, v => Object.assign(r, v), () => S.scrap.acc = S.scrap.acc.filter(x => x !== r)));
+  $('#main').innerHTML = h;
+}
+function rSale(){
+  const st = scrapStats(M), rows = st.sales.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const stock = Object.entries(st.stock).map(([m, x]) => ({m, ...x, q:x.in - x.out})).sort((a, b) => b.q - a.q);
+  let h = `<h2>Satış</h2><p class="sub">${monthName(M)} — metallom, avadanlıq və digər materialların satışı</p>` + cardsHtml([
+    {k:'Satılan çəki', v:fmt(st.saleKg) + ' kq', s:st.sales.length + ' satış'}, {k:'Satış məbləği', v:fmt2(st.saleSum) + ' ₼', s:monthName(M), color:'var(--ok)'},
+    {k:'Ödənilməyib', v:st.unpaid.length, s:fmt2(sum(st.unpaid, r => r.mebleg)) + ' ₼ (bütün dövr)', color:st.unpaid.length ? 'var(--warn)' : ''},
+    {k:'Şəkilsiz satış', v:st.noPhoto.length, s:'bu ay', color:st.noPhoto.length ? 'var(--bad)' : ''}]);
+  h += `<div class="row noprint"><button class="btn p" onclick="addSale()">+ Satış</button><button class="btn" onclick="exportScrap()">Excel-ə ixrac</button><button class="btn" onclick="window.print()">Çap et</button></div>`;
+  h += table([{label:'Tarix',f:r => dShow(r.date)},{k:'material',label:'Material'},{label:'Çəki kq',n:1,f:r => fmt(num(r.ceki), num(r.ceki) % 1 ? 1 : 0)},{label:'Ədəd',n:1,f:r => fmt(num(r.say))},
+    {label:'Qiymət',n:1,f:r => fmt2(num(r.qiymet))},{label:'Məbləğ ₼',n:1,f:r => fmt2(r.mebleg)},{k:'alici',label:'Alıcı'},{k:'masin',label:'Maşın'},{k:'qaime',label:'Qaimə №'},
+    {label:'Ödəniş',html:1,f:r => `<span class="tag ${r.odenis === 'Ödənilib' ? 'ok' : r.odenis === 'Qismən' ? 'warn' : 'bad'}">${esc(r.odenis || '—')}</span>`},phCol],
+    rows, r => { const o = S.scrap.sales.find(x => x.id === r.id); modal('Satış', SALEF(), o, v => Object.assign(o, v), () => S.scrap.sales = S.scrap.sales.filter(x => x !== o)); },
+    ['Cəmi', '', fmt(st.saleKg), '', '', fmt2(st.saleSum), '', '', '', '', '']);
+  h += `<h3>Anbar qalığı (bütün dövr, təxmini çəki ilə)</h3>` + table([{k:'m',label:'Material'},{label:'Qəbul kq',n:1,f:r => fmt(r.in)},{label:'Satılıb kq',n:1,f:r => fmt(r.out)},
+    {label:'Qalıq kq',n:1,html:1,f:r => r.q < 0 ? `<span class="tag bad">${fmt(r.q)}</span>` : fmt(r.q)}], stock);
+  $('#main').innerHTML = h;
+}
+function exportAkt(akt){
+  const rows = S.scrap.acc.filter(r => r.akt === akt).sort((a, b) => a.date.localeCompare(b.date));
+  xlsx(`Tehvil_Teslim_Akt_${String(akt).replace(/[^\w-]+/g, '_')}.xlsx`, [{name:'Akt', widths:[5,30,12,14,10,10,14,14,26,20,22,20,20], rows:[
+    [`İSTİSMARDAN ÇIXARILMIŞ AVADANLIĞIN TƏHVİL-TƏSLİM VƏ TEXNİKİ RƏY AKTI № ${akt}`],
+    ['№','Avadanlığın adı','Tarix:','İnventar №','Ölçü vahidi','Miqdarı','Təxmini çəkisi, kq','Balans dəyəri, AZN','Vəziyyəti (qısa təsvir)','Rəyi verən Ad, Soyad, İmza','Texniki rəy','Təhvil verdi Ad, Soyad, İmza','Qəbul etdi Ad, Soyad, İmza'],
+    ...rows.map((r, i) => [i + 1, r.ad, dShow(r.date), r.inv, r.vahid, num(r.miqdar), num(r.ceki), num(r.balans), r.veziyyet, r.reyVeren, r.rey, r.tehvil, r.qebul]),
+    ['', 'Cəmi', '', '', '', sum(rows, r => r.miqdar), sum(rows, r => r.ceki), sum(rows, r => r.balans)]]}]);
+}
+function exportScrap(){
+  const st = scrapStats(M);
+  xlsx(`Tehvil_ve_satis_${M}.xlsx`, [
+    {name:'Təhvil-qəbul', widths:[12,12,28,12,20,10,10,10,14,22,18,18], rows:[[`TƏHVİL-QƏBUL — ${monthName(M)}`],['Tarix','Akt №','Avadanlıq','İnv. №','Material','Vahid','Miqdar','Çəki kq','Balans AZN','Texniki rəy','Təhvil verdi','Qəbul etdi'],
+      ...st.acc.sort((a, b) => a.date.localeCompare(b.date)).map(r => [dShow(r.date), r.akt, r.ad, r.inv, r.material, r.vahid, num(r.miqdar), num(r.ceki), num(r.balans), r.rey, r.tehvil, r.qebul])]},
+    {name:'Satış', widths:[12,22,10,8,10,12,22,12,14,12,24], rows:[[`SATIŞ — ${monthName(M)}`],['Tarix','Material','Çəki kq','Ədəd','Qiymət','Məbləğ AZN','Alıcı','Maşın','Qaimə №','Ödəniş','Qeyd'],
+      ...st.sales.sort((a, b) => a.date.localeCompare(b.date)).map(r => [dShow(r.date), r.material, num(r.ceki), num(r.say), num(r.qiymet), Math.round(r.mebleg * 100) / 100, r.alici, r.masin, r.qaime, r.odenis, r.qeyd]),
+      ['Cəmi', '', st.saleKg, '', '', Math.round(st.saleSum * 100) / 100]]},
+    {name:'Anbar qalığı', widths:[26,12,12,12], rows:[['Material','Qəbul kq','Satılıb kq','Qalıq kq'], ...Object.entries(st.stock).map(([m, x]) => [m, x.in, x.out, x.in - x.out])]}]);
 }
 
 /* ================= MÜHƏNDİS XİDMƏTİ (Yavər) ================= */

@@ -7,6 +7,7 @@
 | Mühafizə xidməti | Asif | Növbə qrafikləri, su sayğacı, məişət və satış tullantısı, çirkab sular, məzuniyyət və BG |
 | Klininq şöbəsi | Pərviz | Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbəsi |
 | Mühəndis xidməti | Yavər | Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbəsi |
+| Təhvil və satış | Şəhriyar | İstismardan çıxan avadanlığın təhvil-qəbul aktı, metallom və materialların satışı (çəki, ədəd, şəkil) |
 | Rəhbər | Fərid | Üç şöbəyə baxış (redaktə yoxdur) |
 
 Hər şöbənin ayrıca bazası və açarı var; rəhbər açarı yalnız oxuya bilər.
