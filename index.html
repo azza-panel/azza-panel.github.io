@@ -34,23 +34,6 @@ body.ro .btn.p.keep{display:inline-flex!important}
 .sheet{position:fixed;inset:0;background:rgba(15,25,40,.45);z-index:55;display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{background:#fff;width:min(520px,100vw);border-radius:14px 14px 0 0;padding:14px 14px 22px;display:grid;gap:8px}
 .sheet button{padding:14px;font-size:16px;text-align:left}
-@media(max-width:760px){
- header{flex-wrap:wrap;gap:6px 10px;padding:8px 10px}header h1{font-size:15px;flex:1 1 100%}header label,#saved{display:none}header .sp{display:none}
- .wrap{display:block;min-height:0}
- nav{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0;-webkit-overflow-scrolling:touch}
- nav button{width:auto;flex:0 0 auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:11px 12px}
- nav button.on{border-bottom-color:var(--acc)}nav .deps{display:contents}nav .sep{display:none}
- main{padding:12px 10px 90px}h2{font-size:18px}
- .cards{grid-template-columns:1fr 1fr;gap:8px}.card{padding:10px}.card .v{font-size:18px}
- .two{grid-template-columns:1fr}
- .form{grid-template-columns:1fr;gap:3px}.form label{margin-top:8px}
- .modal-bg{padding-top:0;align-items:stretch}.modal{width:100vw;max-height:100vh;height:100%;border-radius:0;padding:14px}
- .mfoot{position:sticky;bottom:-14px;background:#fff;padding:12px 0;margin-bottom:-14px;border-top:1px solid var(--line)}
- .btn{padding:10px 14px;font-size:14px}.btn.sm{padding:7px 10px}
- input,select,textarea{font-size:16px}
- table{font-size:12px}th,td{padding:5px}
- .fab{display:flex}
-}
 body.ro .fab,body.ro .phadd{display:none!important}
 .robar{background:#fff7cc;border:1px solid #f0d77a;color:#6b5400;padding:7px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
 #saved{font-size:12px;opacity:.8}
@@ -130,6 +113,23 @@ input[type=search]{min-width:220px}
 .hint{font-size:12px;color:var(--mute)}
 .toast{position:fixed;bottom:18px;right:18px;background:#14335a;color:#fff;padding:10px 14px;border-radius:8px;z-index:60;font-size:13px}
 @media print{header,nav,.noprint,.btn,.tabs,.pal{display:none!important}main{padding:0}.panel,.card{border:0}body{background:#fff}}
+@media(max-width:760px){
+ header{flex-wrap:wrap;gap:6px 10px;padding:8px 10px}header h1{font-size:15px;flex:1 1 100%}header label,#saved{display:none}header .sp{display:none}
+ .wrap{display:block;min-height:0}
+ nav{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0;-webkit-overflow-scrolling:touch}
+ nav button{width:auto;flex:0 0 auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:11px 12px}
+ nav button.on{border-bottom-color:var(--acc)}nav .deps{display:contents}nav .sep{display:none}
+ main{padding:12px 10px 90px}h2{font-size:18px}
+ .cards{grid-template-columns:1fr 1fr;gap:8px}.card{padding:10px}.card .v{font-size:18px}
+ .two{grid-template-columns:1fr}
+ .form{grid-template-columns:1fr;gap:3px}.form label{margin-top:8px}
+ .modal-bg{padding-top:0;align-items:stretch}.modal{width:100vw;max-height:100vh;height:100%;border-radius:0;padding:14px}
+ .mfoot{position:sticky;bottom:-14px;background:#fff;padding:12px 0;margin-bottom:-14px;border-top:1px solid var(--line)}
+ .btn{padding:10px 14px;font-size:14px}.btn.sm{padding:7px 10px}
+ input,select,textarea{font-size:16px}
+ table{font-size:12px}th,td{padding:5px}
+ .fab{display:flex}
+}
 </style>
 </head>
 <body>
