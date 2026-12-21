@@ -7,7 +7,7 @@
  *   db=yaver   — Mühəndis xidməti (Yavər)
  *   db=sehriyar — Təhvil və satış (Şəhriyar)
  *   db=istedad  — Tikinti və təmir (İstedad)
- * Rəhbər açarı (VIEW_KEY) üç bazanın hamısını OXUYA bilər, heç birinə yaza bilməz.
+ * Rəhbər açarı (VIEW_KEY) bütün bazaları oxuya və hamısına YAZA bilər (tam icazə).
  * db parametri olmayan köhnə panel faylı avtomatik "asif" bazasına yazır.
  *
  * Kodu dəyişəndən sonra: Deploy → Manage deployments → ✏ → Version: New version → Deploy
@@ -58,7 +58,7 @@ function doGet(e) {
   if (key !== KEYS[db] && key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
   if (e.parameter.action === 'photo') return photoGet_(db, e.parameter.id);
   const m = meta_(db);
-  if (e.parameter.meta) return out_(m);
+  if (e.parameter.meta) return out_(Object.assign({}, m, { write: key === KEYS[db] || key === VIEW_KEY }));
   return out_({ db: db, rev: m.rev, at: m.at, by: m.by, data: m.rev ? read_(db) : null });
 }
 
@@ -67,7 +67,7 @@ function doPost(e) {
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'Səhv sorğu' }); }
   const db = db_(b);
   if (!db) return out_({ error: 'Baza tapılmadı' });
-  if (b.key !== KEYS[db]) return out_({ error: 'Açar səhvdir' });
+  if (b.key !== KEYS[db] && b.key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
   if (b.action === 'photo') return photoSave_(db, b);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);

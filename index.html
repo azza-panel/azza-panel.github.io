@@ -216,7 +216,7 @@ function load(){
 let saveOk = true;
 function save(silent){
   if (RO()) { try { const o = localStorage.getItem(LSK()); if (o) { S = JSON.parse(o); ensure(); if (REHBER()) DBS[DEP] = S; } } catch(e) {} if (!silent) toast('Baxış rejimi — dəyişiklik saxlanılmır'); return; }
-  stamp(); if (!silent) { dirty = true; CFG.dirty = true; saveCfg(); clearTimeout(save._t); save._t = setTimeout(() => syncNow(), 700); }
+  stamp(); if (REHBER()) DIRTY[DEP] = true; if (!silent) { dirty = true; CFG.dirty = true; saveCfg(); clearTimeout(save._t); save._t = setTimeout(() => syncNow(), 700); }
   try { localStorage.setItem(LSK(), JSON.stringify(S)); saveOk = true;
     $('#saved').textContent = 'Yadda saxlanıldı ' + new Date().toLocaleTimeString('az-AZ', {hour:'2-digit', minute:'2-digit'});
   } catch(e) { saveOk = false; $('#saved').textContent = '⚠ Yadda saxlanılmadı — "Ayarlar"dan ehtiyat nüsxə endirin'; }
@@ -240,12 +240,13 @@ function nav(){
 function go(k){ view = k; render(); }
 function goDep(k){ if (k === 'all') view = 'all'; else { DEP = k; S = DBS[k] || (DBS[k] = seedState(k)); base = idx(S); if (!R().views.includes(view) || view === 'set') view = 'dash'; } render(); }
 function render(){ document.body.classList.toggle('ro', RO());
-  $('header h1').textContent = !CFG.role ? 'AZZA Qida Fabriki — Əməliyyat Paneli' : REHBER() ? 'AZZA — Rəhbər paneli (baxış)' : 'AZZA — ' + R().name;
+  $('header h1').textContent = !CFG.role ? 'AZZA Qida Fabriki — Əməliyyat Paneli' : REHBER() ? (CFG.admin ? 'AZZA — Rəhbər paneli' : 'AZZA — Rəhbər paneli (baxış)') : 'AZZA — ' + R().name;
   if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && view !== 'all' && view !== 'set' && !R().views.includes(view)) view = 'dash';
   if (!['all','role','set'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
   const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO()) ? 'none' : '';
   nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, log:rLog, set:rSet})[view]();
   if (RO() && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
+  else if (REHBER() && CFG.admin && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar" style="background:#e3edfb;border-color:#b9cdf0">✏ <b>${esc(R().name)}</b> — rəhbər redaktəsi: dəyişikliklər ${esc(R().who)} ilə ortaq bazaya yazılır${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   setSync(); }
 
 /* ---------- generic modal form ---------- */
@@ -771,7 +772,7 @@ function rSet(){
   $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">${REHBER() ? 'Rəhbər paneli — bütün şöbələrin məlumatına buluddan baxış' : esc(R().name) + ' paneli. Məlumatlar bu kompüterdə və buludda saxlanılır.'}</p>${REHBER() ? rehberSettings() : shareSettings()}
   ${!REHBER() && R().views.includes('box') ? `<div class="panel"><b>Köhnə jurnaldan köçürmə</b><p class="hint">Köhnə "Boks yuma və tullantı jurnalı" proqramında: Ayarlar → "Ehtiyat nüsxəni endir (.json)". Sonra həmin faylı burada seçin — boks, vaxtı bitmiş, təkrar emal və plastik qeydləri əlavə olunur, təkrarlananlar ötürülür.</p><button class="btn p" onclick="$('#fileIn').click()">Köhnə jurnaldan idxal et (.json)</button></div>` : ''}
   <div class="panel"><b>📱 Telefona quraşdırma</b><p class="hint">Telefonda bu linki Chrome-da açın → sağ yuxarıda ⋮ → <b>"Ana ekrana əlavə et"</b> (iPhone-da Safari → Paylaş → "Ana ekrana əlavə et"). Panel tətbiq kimi açılacaq. Sağ altdakı <b>+</b> düyməsi ilə tez qeyd əlavə edin; qeyd pəncərəsində <b>📷</b> ilə kameradan şəkil çəkin.</p></div>
-  <div class="panel"><b>Panelin növü</b><p class="hint">Hazırda: <b>${REHBER() ? 'Rəhbər (baxış)' : esc(R().name) + ' — ' + esc(R().who)}</b>. Başqa şöbənin panelinə keçmək lazım olsa dəyişin (bu kompüterdəki məlumat silinmir).</p><button class="btn" onclick="changeRole()">Paneli dəyiş</button></div>
+  <div class="panel"><b>Panelin növü</b><p class="hint">Hazırda: <b>${REHBER() ? (CFG.admin ? 'Rəhbər (tam icazə)' : 'Rəhbər (baxış)') : esc(R().name) + ' — ' + esc(R().who)}</b>. Başqa şöbənin panelinə keçmək lazım olsa dəyişin (bu kompüterdəki məlumat silinmir).</p><button class="btn" onclick="changeRole()">Paneli dəyiş</button></div>
   <div class="panel"><b>Ehtiyat nüsxə</b><p class="hint">JSON faylı bütün məlumatları saxlayır. Başqa kompüterə keçirmək və ya bərpa etmək üçün istifadə edin.</p>
     <div class="row"><button class="btn p" onclick="backup()">Ehtiyat nüsxəni endir (.json)</button><button class="btn" onclick="$('#fileIn').click()">Ehtiyat nüsxədən bərpa et</button><button class="btn" onclick="exportAll()">Bu ayın hamısını Excel-ə ixrac</button></div>
     <p class="hint">Hazırki həcm: ${fmt(size/1024)} KB · Yadda saxlama: ${saveOk?'<span class="tag ok">işləyir</span>':'<span class="tag bad">işləmir</span>'}</p></div>
@@ -872,7 +873,8 @@ const REHBER = () => CFG.role === 'rehber';
 const ROLE = () => REHBER() ? DEP : (CFG.role || 'asif');
 const R = () => ROLES[ROLE()] || ROLES.asif;
 const LSK = (r) => 'azza_panel_v2_' + (r || ROLE());
-function RO(){ return CFG.mode === 'view' || REHBER(); }
+function RO(){ return REHBER() ? !CFG.admin : CFG.mode === 'view'; }
+const DIRTY = {};
 function setRole(r){
   CFG = {...CFG, role:r, mode:'local', backend:'cloud', url:CLOUD_URL, key:'', dirty:false, device: CFG.device || (ROLES[r] ? ROLES[r].who : 'Fərid')};
   saveCfg(); location.reload();
@@ -885,18 +887,30 @@ function changeRole(){
 function rRole(){
   $('#main').innerHTML = `<h2>Bu kompüterdə hansı panel işləyəcək?</h2><p class="sub">Bir dəfə seçilir. Hər şöbənin öz bazası var; rəhbər üçünə də baxır.</p>
   <div class="roles">${DEPS.map(d => `<button onclick="setRole('${d}')"><b>${ROLES[d].name}</b><span class="muted">${ROLES[d].who} · ${ROLES[d].desc}</span></button>`).join('')}
-  <button onclick="setRole('rehber')"><b>Rəhbər — ümumi baxış</b><span class="muted">Fərid · bütün şöbələrə baxış (redaktə yoxdur)</span></button></div>`;
+  <button onclick="setRole('rehber')"><b>Rəhbər — ümumi baxış</b><span class="muted">Fərid · bütün şöbələr bir yerdə (rəhbər açarı ilə tam icazə)</span></button></div>`;
 }
 /* --- rəhbər: 3 bazanı oxuyur --- */
 async function rehberGet(d, meta){
   const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + d + (meta ? '&meta=1' : '') + '&_=' + Date.now();
   const j = await (await fetch(u)).json(); if (j.error) throw new Error(j.error); return j;
 }
+async function rehberWrite(d){
+  let st = DBS[d];
+  for (let i = 0; i < 4; i++) {
+    st._rev = uid(); st._at = Date.now(); st._by = (CFG.device || 'Fərid') + ' (rəhbər)';
+    const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, db:d, baseRev:DREV[d] || null, data:st})});
+    const j = await r.json(); if (j.error) throw new Error(j.error);
+    if (j.ok) { DREV[d] = j.rev; delete DIRTY[d]; try { localStorage.setItem(LSK(d), JSON.stringify(st)); } catch(e) {} return true; }
+    if (j.conflict) { if (j.data) { st = ensure(mergeAll(st, ensure(j.data))); DBS[d] = st; if (d === DEP) { S = st; fixIds(); base = idx(S); } } DREV[d] = j.rev; }
+  }
+  throw new Error('Bulud məşğuldur, bir azdan yenidən cəhd ediləcək');
+}
 async function rehberSync(){
   if (!REHBER() || !CFG.url || !CFG.key) { setSync(); return; }
-  if (busy) return; busy = true; let changed = false;
+  if (busy) { again = true; return; } busy = true; let changed = false;
   for (const d of DEPS) {
     try {
+      if (DIRTY[d] && CFG.admin) { await rehberWrite(d); changed = true; }
       const m = await rehberGet(d, true);
       DSYNC[d] = {err:'', rev:m.rev, by:m.by, at:m.at, t:Date.now()};
       if (m.rev && m.rev !== DREV[d]) {
@@ -907,22 +921,25 @@ async function rehberSync(){
   }
   lastSync = Date.now(); syncErr = '';
   if (DBS[DEP] && S !== DBS[DEP]) { S = DBS[DEP]; base = idx(S); }
+  dirty = DEPS.some(d => DIRTY[d]); CFG.dirty = dirty; saveCfg();
   busy = false; if (changed) safeRender(); else { setSync(); nav(); }
+  if (again) { again = false; rehberSync(); }
 }
 async function rehberConnect(){
   const url = ($('#cUrl') || {}).value?.trim() || CLOUD_URL, key = ($('#cKey') || {}).value?.trim();
   if (!key) return alert('Rəhbər açarını yazın');
   const old = {...CFG}; CFG.url = url; CFG.key = key;
-  try { for (const d of DEPS) await rehberGet(d, true); }
+  let w = true;
+  try { for (const d of DEPS) { const m = await rehberGet(d, true); if (!m.write) w = false; } }
   catch(e) { Object.assign(CFG, old); return alert('Qoşulmaq alınmadı: ' + netMsg(e)); }
-  CFG.mode = 'view'; CFG.backend = 'cloud'; saveCfg(); DREV = {}; startPoll(); toast(`Buluda qoşuldu — ${DEPS.length} şöbə yüklənir`); await rehberSync(); render();
+  CFG.admin = w; CFG.mode = 'view'; CFG.backend = 'cloud'; saveCfg(); DREV = {}; startPoll(); toast(`Buluda qoşuldu — ${DEPS.length} şöbə yüklənir` + (w ? ' · tam icazə (redaktə açıqdır)' : ' · yalnız baxış')); await rehberSync(); render();
 }
 function rehberSettings(){
   const row = d => { const x = DSYNC[d] || {};
     return `<tr><td><b>${ROLES[d].name}</b><br><span class="muted">${ROLES[d].who}</span></td><td>${x.err ? `<span class="tag bad">${esc(x.err)}</span>` : x.rev ? '<span class="tag ok">qoşulub</span>' : x.t ? '<span class="tag mute">hələ məlumat yoxdur</span>' : '<span class="tag mute">—</span>'}</td>
       <td>${x.at ? new Date(x.at).toLocaleString('az-AZ') : '—'}</td><td>${esc(x.by || '—')}</td></tr>`; };
   return `<div class="panel"><b>☁ Bulud — rəhbər baxışı</b>
-    <p class="hint">Üç şöbənin bazası buradan oxunur, hər 30 saniyədən bir yenilənir. Redaktə yoxdur. Rəhbər açarı yalnız sizdə olmalıdır.</p>
+    <p class="hint">Bütün şöbələrin bazası buradan oxunur, hər 30 saniyədən bir yenilənir. ${CFG.admin ? '<b>Tam icazə:</b> hər şöbədə əlavə edə, düzəldə və silə bilərsiniz — dəyişiklik həmin şöbənin bazasına yazılır və jurnalda adınızla görünür.' : 'Yalnız baxış.'} Rəhbər açarı yalnız sizdə olmalıdır.</p>
     <div class="form" style="max-width:680px"><label>Web app linki</label><input id="cUrl" value="${esc(CFG.url || CLOUD_URL)}"><label>Rəhbər açarı</label><input id="cKey" value="${esc(CFG.key)}" placeholder="rəhbər açarı"></div>
     <div class="row" style="margin-top:10px"><button class="btn p keep" onclick="rehberConnect()">${CFG.key ? 'Yenidən qoşul' : 'Qoşul'}</button>${CFG.key ? '<button class="btn" onclick="DREV={};rehberSync()">İndi yenilə</button>' : ''}</div>
     <div class="tw" style="margin-top:12px"><table><thead><tr><th>Şöbə</th><th>Vəziyyət</th><th>Son dəyişiklik</th><th>Kim yazıb</th></tr></thead><tbody>${DEPS.map(row).join('')}</tbody></table></div></div>`;
@@ -1001,7 +1018,7 @@ async function cloudGet(meta){
   const j = await (await fetch(u)).json(); if (j.error) throw new Error(j.error); return j;
 }
 async function cloudPost(body){
-  const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, db:CFG.role || 'asif', ...body})});
+  const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, db:REHBER() ? DEP : (CFG.role || 'asif'), ...body})});
   const j = await r.json(); if (j.error) throw new Error(j.error); return j;
 }
 /* --- faylla iş --- */
@@ -1053,7 +1070,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 setInterval(() => { if (waitRender && !document.querySelector('.modal-bg, .popc')) { waitRender = false; render(); } }, 1500);
 
 async function autoConnect(){
-  if (REHBER()) { if (CFG.key) { startPoll(); rehberSync(); } else setSync(); return; }
+  if (REHBER()) { if (CFG.key) { startPoll(); rehberGet(DEPS[0], true).then(m => { const a = !!m.write; if (a !== !!CFG.admin) { CFG.admin = a; saveCfg(); render(); } }).catch(() => {}); rehberSync(); } else setSync(); return; }
   if (CFG.mode === 'local') { setSync(); return; }
   if (CLOUD()) { fhOk = true; setSync(); startPoll(); syncNow(); return; }
   if (!FS_OK) { syncErr = 'Bu brauzer ortaq faylı dəstəkləmir (Chrome və ya Edge lazımdır)'; setSync(); return; }
@@ -1155,7 +1172,7 @@ function compressImg(file){
   });
 }
 async function photoUpload(file){
-  if (REHBER() || !CFG.key || !CFG.url || CFG.mode === 'local') throw new Error('Şəkil üçün əvvəlcə Ayarlarda buluda qoşulun');
+  if ((REHBER() && !CFG.admin) || !CFG.key || !CFG.url || (!REHBER() && CFG.mode === 'local')) throw new Error('Şəkil üçün əvvəlcə Ayarlarda buluda qoşulun');
   const data = await compressImg(file);
   const j = await cloudPost({action:'photo', mime:'image/jpeg', name:`${ROLE()}_${todayISO()}_${(CFG.device || '').replace(/[^\wəöüğışçƏÖÜĞIŞÇ-]+/g, '')}.jpg`, data:data.split(',')[1]});
   if (!j.id) throw new Error('Şəkil yüklənmədi');
