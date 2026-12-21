@@ -768,7 +768,7 @@ function rAll(){
 /* ================= SETTINGS ================= */
 function rSet(){
   let size = 0; try { size = (localStorage.getItem(LSK())||'').length; } catch(e) {}
-  $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">${REHBER() ? 'Rəhbər paneli — üç şöbənin məlumatına buluddan baxış' : esc(R().name) + ' paneli. Məlumatlar bu kompüterdə və buludda saxlanılır.'}</p>${REHBER() ? rehberSettings() : shareSettings()}
+  $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">${REHBER() ? 'Rəhbər paneli — bütün şöbələrin məlumatına buluddan baxış' : esc(R().name) + ' paneli. Məlumatlar bu kompüterdə və buludda saxlanılır.'}</p>${REHBER() ? rehberSettings() : shareSettings()}
   ${!REHBER() && R().views.includes('box') ? `<div class="panel"><b>Köhnə jurnaldan köçürmə</b><p class="hint">Köhnə "Boks yuma və tullantı jurnalı" proqramında: Ayarlar → "Ehtiyat nüsxəni endir (.json)". Sonra həmin faylı burada seçin — boks, vaxtı bitmiş, təkrar emal və plastik qeydləri əlavə olunur, təkrarlananlar ötürülür.</p><button class="btn p" onclick="$('#fileIn').click()">Köhnə jurnaldan idxal et (.json)</button></div>` : ''}
   <div class="panel"><b>📱 Telefona quraşdırma</b><p class="hint">Telefonda bu linki Chrome-da açın → sağ yuxarıda ⋮ → <b>"Ana ekrana əlavə et"</b> (iPhone-da Safari → Paylaş → "Ana ekrana əlavə et"). Panel tətbiq kimi açılacaq. Sağ altdakı <b>+</b> düyməsi ilə tez qeyd əlavə edin; qeyd pəncərəsində <b>📷</b> ilə kameradan şəkil çəkin.</p></div>
   <div class="panel"><b>Panelin növü</b><p class="hint">Hazırda: <b>${REHBER() ? 'Rəhbər (baxış)' : esc(R().name) + ' — ' + esc(R().who)}</b>. Başqa şöbənin panelinə keçmək lazım olsa dəyişin (bu kompüterdəki məlumat silinmir).</p><button class="btn" onclick="changeRole()">Paneli dəyiş</button></div>
@@ -885,7 +885,7 @@ function changeRole(){
 function rRole(){
   $('#main').innerHTML = `<h2>Bu kompüterdə hansı panel işləyəcək?</h2><p class="sub">Bir dəfə seçilir. Hər şöbənin öz bazası var; rəhbər üçünə də baxır.</p>
   <div class="roles">${DEPS.map(d => `<button onclick="setRole('${d}')"><b>${ROLES[d].name}</b><span class="muted">${ROLES[d].who} · ${ROLES[d].desc}</span></button>`).join('')}
-  <button onclick="setRole('rehber')"><b>Rəhbər — ümumi baxış</b><span class="muted">Fərid · üç şöbənin hamısına baxış (redaktə yoxdur)</span></button></div>`;
+  <button onclick="setRole('rehber')"><b>Rəhbər — ümumi baxış</b><span class="muted">Fərid · bütün şöbələrə baxış (redaktə yoxdur)</span></button></div>`;
 }
 /* --- rəhbər: 3 bazanı oxuyur --- */
 async function rehberGet(d, meta){
@@ -915,7 +915,7 @@ async function rehberConnect(){
   const old = {...CFG}; CFG.url = url; CFG.key = key;
   try { for (const d of DEPS) await rehberGet(d, true); }
   catch(e) { Object.assign(CFG, old); return alert('Qoşulmaq alınmadı: ' + netMsg(e)); }
-  CFG.mode = 'view'; CFG.backend = 'cloud'; saveCfg(); DREV = {}; startPoll(); toast('Buluda qoşuldu — 3 şöbə yüklənir'); await rehberSync(); render();
+  CFG.mode = 'view'; CFG.backend = 'cloud'; saveCfg(); DREV = {}; startPoll(); toast(`Buluda qoşuldu — ${DEPS.length} şöbə yüklənir`); await rehberSync(); render();
 }
 function rehberSettings(){
   const row = d => { const x = DSYNC[d] || {};
@@ -1122,7 +1122,7 @@ function setDevice(v){ CFG.device = v.trim(); saveCfg(); setSync(); }
 function setSync(){
   const el = $('#sync'); if (!el) return; let cls = '', t;
   const hm = x => x ? new Date(x).toLocaleTimeString('az-AZ', {hour:'2-digit', minute:'2-digit'}) : '—';
-  if (REHBER()) { const errs = DEPS.filter(d => DSYNC[d] && DSYNC[d].err); if (!CFG.key) { cls = 'warn'; t = '⚠ Buluda qoşulmayıb'; } else if (errs.length) { cls = errs.length === DEPS.length ? 'bad' : 'warn'; t = '⚠ ' + (DSYNC[errs[0]].err).slice(0, 60); } else { cls = 'ok'; t = `● Rəhbər · ☁ 3 şöbə · yeniləndi ${hm(lastSync)}`; } el.className = cls; el.textContent = t; el.onclick = () => go('set'); return; }
+  if (REHBER()) { const errs = DEPS.filter(d => DSYNC[d] && DSYNC[d].err); if (!CFG.key) { cls = 'warn'; t = '⚠ Buluda qoşulmayıb'; } else if (errs.length) { cls = errs.length === DEPS.length ? 'bad' : 'warn'; t = '⚠ ' + (DSYNC[errs[0]].err).slice(0, 60); } else { cls = 'ok'; t = `● Rəhbər · ☁ ${DEPS.length} şöbə · yeniləndi ${hm(lastSync)}`; } el.className = cls; el.textContent = t; el.onclick = () => go('set'); return; }
   if (CFG.mode === 'local') t = 'Yalnız bu kompüter';
   else if (syncErr) { cls = 'bad'; t = '⚠ ' + syncErr; }
   else if (!fhOk) { cls = 'warn'; t = '⚠ Ortaq fayla qoşulmaq üçün klikləyin'; }
