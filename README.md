@@ -1,6 +1,15 @@
 # AZZA Əməliyyat Paneli
 
-Növbə qrafikləri, su sayğacı, boks yuma, tullantılar, məzuniyyət və BG uçotu üçün brauzer paneli.
+Üç şöbənin paneli və rəhbər baxışı — bir səhifədə, rol seçimi ilə:
+
+| Panel | Kim | Bölmələr |
+|---|---|---|
+| Mühafizə xidməti | Asif | Növbə qrafikləri, su sayğacı, məişət və satış tullantısı, çirkab sular, məzuniyyət və BG |
+| Klininq şöbəsi | Pərviz | Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbəsi |
+| Mühəndis xidməti | Yavər | Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbəsi |
+| Rəhbər | Fərid | Üç şöbəyə baxış (redaktə yoxdur) |
+
+Hər şöbənin ayrıca bazası və açarı var; rəhbər açarı yalnız oxuya bilər.
 
 - Bu repoda **heç bir real məlumat yoxdur** — məlumatlar Google Drive-da (Apps Script vasitəsilə) saxlanılır.
 - Bulud linki və açar paneldə **Ayarlar → Bulud** bölməsində hər kompüterdə ayrıca yazılır, kodda saxlanılmır.

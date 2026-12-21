@@ -1,31 +1,35 @@
 /**
- * AZZA Əməliyyat Paneli — bulud bazası (Google Apps Script)
+ * AZZA Əməliyyat Paneli — bulud bazası (Google Apps Script), v2: 3 şöbə + rəhbər
  *
- * QURAŞDIRMA:
- * 1. script.google.com → "Yeni layihə" (New project). Layihənin adı: AZZA Panel Bulud
- * 2. Bu faylın bütün mətnini Code.gs-ə yapışdırın (oradakı köhnə mətni silin) → Saxla (Ctrl+S)
- * 3. Sağ yuxarıda "Deploy" → "New deployment" → növ: "Web app"
- *      Execute as:      Me (sizin hesab)
- *      Who has access:  Anyone
- *    → "Deploy" → Google icazə istəyəcək → hesabı seçin → "Advanced" → "Go to AZZA Panel Bulud" → "Allow"
- * 4. Çıxan "Web app URL" linkini kopyalayın (https://script.google.com/macros/s/..../exec)
- * 5. Paneldə: Ayarlar → Bulud → URL və aşağıdakı AÇAR-ı yazın.
+ * Hər şöbənin ayrıca bazası (Google Drive-da ayrıca JSON faylı) və öz açarı var:
+ *   db=asif    — Mühafizə xidməti (Asif)
+ *   db=perviz  — Klininq şöbəsi (Pərviz)
+ *   db=yaver   — Mühəndis xidməti (Yavər)
+ * Rəhbər açarı (VIEW_KEY) üç bazanın hamısını OXUYA bilər, heç birinə yaza bilməz.
+ * db parametri olmayan köhnə panel faylı avtomatik "asif" bazasına yazır.
  *
- * Məlumat sizin Google Drive-da "AZZA_panel_ortaq.json" faylında saxlanılır.
- * Hər gün avtomatik ehtiyat nüsxə də yaradılır: AZZA_panel_ehtiyat_YYYY-MM-DD.json
- * AÇAR-ı yalnız paneli dolduran şəxslərə verin. Dəyişmək istəsəniz, burada və bütün kompüterlərdə dəyişin.
+ * Kodu dəyişəndən sonra: Deploy → Manage deployments → ✏ → Version: New version → Deploy
+ * (link eyni qalır).
  */
 
-const KEY = 'BURAYA_AÇARI_YAZIN';
-const FILE_NAME = 'AZZA_panel_ortaq.json';
+const KEYS = {
+  asif:   'ASIF_ACARI',
+  perviz: 'PERVIZ_ACARI',
+  yaver:  'YAVER_ACARI'
+};
+const VIEW_KEY = 'REHBER_ACARI';
 
-function file_() {
+function db_(p) { const d = String((p && p.db) || 'asif'); return KEYS[d] ? d : null; }
+function pk_(db, k) { return db + '_' + k; }
+
+function file_(db) {
   const p = PropertiesService.getScriptProperties();
-  const id = p.getProperty('fileId');
+  const id = p.getProperty(pk_(db, 'fileId'));
   if (id) { try { return DriveApp.getFileById(id); } catch (e) {} }
-  const it = DriveApp.getFilesByName(FILE_NAME);
-  const f = it.hasNext() ? it.next() : DriveApp.createFile(FILE_NAME, '', 'application/json');
-  p.setProperty('fileId', f.getId());
+  const name = 'AZZA_panel_' + db + '.json';
+  const it = DriveApp.getFilesByName(name);
+  const f = it.hasNext() ? it.next() : DriveApp.createFile(name, '', 'application/json');
+  p.setProperty(pk_(db, 'fileId'), f.getId());
   return f;
 }
 
@@ -33,52 +37,58 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function meta_() {
+function meta_(db) {
   const p = PropertiesService.getScriptProperties();
-  return { rev: p.getProperty('rev') || null, at: Number(p.getProperty('at') || 0), by: p.getProperty('by') || '' };
+  return { db: db, rev: p.getProperty(pk_(db, 'rev')) || null, at: Number(p.getProperty(pk_(db, 'at')) || 0), by: p.getProperty(pk_(db, 'by')) || '' };
 }
 
-function read_() {
-  const txt = file_().getBlob().getDataAsString('UTF-8');
+function read_(db) {
+  const txt = file_(db).getBlob().getDataAsString('UTF-8');
   return txt ? JSON.parse(txt) : null;
 }
 
 function doGet(e) {
-  if ((e.parameter.key || '') !== KEY) return out_({ error: 'Açar səhvdir' });
-  const m = meta_();
+  const db = db_(e.parameter);
+  if (!db) return out_({ error: 'Baza tapılmadı' });
+  const key = e.parameter.key || '';
+  if (key !== KEYS[db] && key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
+  const m = meta_(db);
   if (e.parameter.meta) return out_(m);
-  return out_({ rev: m.rev, at: m.at, by: m.by, data: read_() });
+  return out_({ db: db, rev: m.rev, at: m.at, by: m.by, data: m.rev ? read_(db) : null });
 }
 
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'Səhv sorğu' }); }
-  if (b.key !== KEY) return out_({ error: 'Açar səhvdir' });
+  const db = db_(b);
+  if (!db) return out_({ error: 'Baza tapılmadı' });
+  if (b.key !== KEYS[db]) return out_({ error: 'Açar səhvdir' });
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const p = PropertiesService.getScriptProperties();
-    const cur = p.getProperty('rev') || null;
+    const cur = p.getProperty(pk_(db, 'rev')) || null;
     // Başqa kompüter bu arada yazıbsa — onun versiyasını qaytar, panel birləşdirib təkrar göndərəcək
-    if (cur && b.baseRev !== cur) return out_({ conflict: true, rev: cur, data: read_() });
+    if (cur && b.baseRev !== cur) return out_({ conflict: true, rev: cur, data: read_(db) });
     const d = b.data;
     if (!d || !d.shifts || !d.water) return out_({ error: 'Məlumat natamamdır' });
-    file_().setContent(JSON.stringify(d));
-    p.setProperties({ rev: String(d._rev), at: String(d._at || Date.now()), by: String(d._by || '') });
-    backup_(d);
+    file_(db).setContent(JSON.stringify(d));
+    const o = {}; o[pk_(db, 'rev')] = String(d._rev); o[pk_(db, 'at')] = String(d._at || Date.now()); o[pk_(db, 'by')] = String(d._by || '');
+    p.setProperties(o);
+    backup_(db, d);
     return out_({ ok: true, rev: d._rev });
   } finally {
     lock.releaseLock();
   }
 }
 
-function backup_(d) {
+function backup_(db, d) {
   const p = PropertiesService.getScriptProperties();
   const today = Utilities.formatDate(new Date(), 'Asia/Baku', 'yyyy-MM-dd');
-  if (p.getProperty('bk') === today) return;
-  const f = file_();
+  if (p.getProperty(pk_(db, 'bk')) === today) return;
+  const f = file_(db);
   const parents = f.getParents();
   const folder = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
-  folder.createFile('AZZA_panel_ehtiyat_' + today + '.json', JSON.stringify(d), 'application/json');
-  p.setProperty('bk', today);
+  folder.createFile('AZZA_panel_' + db + '_ehtiyat_' + today + '.json', JSON.stringify(d), 'application/json');
+  p.setProperty(pk_(db, 'bk'), today);
 }

@@ -23,6 +23,19 @@ nav{width:200px;background:#fff;border-right:1px solid var(--line);padding:10px 
 nav button{display:block;width:100%;text-align:left;padding:10px 18px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;border-left:3px solid transparent}
 nav button:hover{background:var(--acc2)}
 nav button.on{background:var(--acc2);border-left-color:var(--acc);font-weight:600;color:var(--acc)}
+nav .deps{border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:8px}
+nav .deps button{font-weight:600}
+nav .sep{height:1px;background:var(--line);margin:8px 0}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;max-width:960px}
+.roles button{padding:22px 18px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;text-align:left;cursor:pointer}
+.roles button:hover{border-color:var(--acc);background:var(--acc2)}
+.roles b{display:block;font-size:17px;margin-bottom:6px;color:var(--acc)}
+.depcard{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px 16px;margin-bottom:14px}
+.depcard h3{margin:0 0 4px}
+.minicards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.minicards div{background:var(--acc2);border-radius:8px;padding:8px 12px;min-width:130px}
+.minicards .k{font-size:12px;color:var(--mut,#667085)}
+.minicards .v{font-size:18px;font-weight:600}
 main{flex:1;padding:18px 22px;min-width:0}
 h2{margin:0 0 4px;font-size:20px}
 .sub{color:var(--mute);margin:0 0 16px;font-size:13px}
@@ -125,8 +138,11 @@ function toast(msg){ const t = document.createElement('div'); t.className='toast
 
 /* ---------- state ---------- */
 let S;
-function seedState(){
+function seedState(role){
+  role = role || ROLE() || 'asif';
   const sd = JSON.parse(JSON.stringify(SEED));
+  const EXTRA_G = {klininq:{id:'klininq', name:'Klininq', emps:[], codes:{S:12, A:12, G:8, BG:12}}, mexanik:{id:'mexanik', name:'Mexaniklər', emps:[], codes:{S:12, A:12, G:8}}};
+  sd.shifts.groups = (ROLES[role] || ROLES.asif).groups.map(id => sd.shifts.groups.find(g => g.id === id) || EXTRA_G[id]).filter(Boolean);
   const st = {version:1};
   st.shifts = {months:{}};
   st.shifts.months[sd.shifts.month] = {groups: sd.shifts.groups.map(g => ({...g, emps: g.emps.map(e => ({id:uid(), name:e.name, codes:e.codes}))}))};
@@ -146,31 +162,50 @@ function seedState(){
     employees: sd.vacation.employees.map(e => ({id:uid(), ...e})),
     records: sd.vacation.records.map(r => ({id:uid(), ...r})),
     bgWork: sd.vacation.bgWork.map(r => ({id:uid(), ...r}))};
+  ensure(st);
   return st;
 }
+function ensure(st){ st = st || S; if (!st) return st;
+  if (!st.eq) st.eq = {units:['Qazan-1','Qazan-2','Nasosxana','İstilik məntəqəsi','Çiller-1','Çiller-2','AHU-1','AHU-2'], rows:[]};
+  if (!st.flt) st.flt = {rows:[]};
+  if (!st.pm) st.pm = {rows:[], done:[]}; if (!st.pm.done) st.pm.done = [];
+  return st; }
 function load(){
-  try { const raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); return; } } catch(e) {}
+  try { const raw = localStorage.getItem(LSK()); if (raw) { S = JSON.parse(raw); ensure(); return; } } catch(e) {}
   S = seedState(); save(true);
 }
 let saveOk = true;
 function save(silent){
-  if (RO()) { try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {} if (!silent) toast('Baxış rejimi — dəyişiklik saxlanılmır'); return; }
+  if (RO()) { try { const o = localStorage.getItem(LSK()); if (o) { S = JSON.parse(o); ensure(); if (REHBER()) DBS[DEP] = S; } } catch(e) {} if (!silent) toast('Baxış rejimi — dəyişiklik saxlanılmır'); return; }
   stamp(); if (!silent) { dirty = true; CFG.dirty = true; saveCfg(); clearTimeout(save._t); save._t = setTimeout(() => syncNow(), 700); }
-  try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true;
+  try { localStorage.setItem(LSK(), JSON.stringify(S)); saveOk = true;
     $('#saved').textContent = 'Yadda saxlanıldı ' + new Date().toLocaleTimeString('az-AZ', {hour:'2-digit', minute:'2-digit'});
   } catch(e) { saveOk = false; $('#saved').textContent = '⚠ Yadda saxlanılmadı — "Ayarlar"dan ehtiyat nüsxə endirin'; }
 }
 
 /* ---------- navigation ---------- */
-const VIEWS = [['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
+const VIEWS = [['all','Ümumi baxış'],['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
 let view = 'dash', M = '2026-11';
 const sub = {shiftGroup:0, waste:'meiset', vac:'bal', paint:null};
 function nav(){
-  $('#nav').innerHTML = VIEWS.map(([k,l]) => `<button class="${k===view?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+  const b = (k, l, on, fn) => `<button class="${on?'on':''}" onclick="${fn || `go('${k}')`}">${l}</button>`;
+  let h = '';
+  if (!CFG.role) { $('#nav').innerHTML = b('role', 'Panel seçimi', true); return; }
+  if (REHBER()) {
+    h += `<div class="deps">${b('all', 'Ümumi baxış', view === 'all', `goDep('all')`)}${DEPS.map(d => b(d, ROLES[d].name + (DSYNC[d] && DSYNC[d].err ? ' ⚠' : ''), view !== 'all' && view !== 'set' && DEP === d, `goDep('${d}')`)).join('')}</div>`;
+    if (view !== 'all' && view !== 'set') h += VIEWS.filter(([k]) => R().views.includes(k) && k !== 'set').map(([k,l]) => b(k, l, k === view)).join('');
+    h += '<div class="sep"></div>' + b('set', 'Ayarlar', view === 'set');
+  } else h += VIEWS.filter(([k]) => R().views.includes(k)).map(([k,l]) => b(k, l, k === view)).join('');
+  $('#nav').innerHTML = h;
 }
 function go(k){ view = k; render(); }
-function render(){ document.body.classList.toggle('ro', RO()); nav(); ({dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, log:rLog, set:rSet})[view]();
-  if (RO() && view !== 'set') $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 Baxış rejimi — məlumatlar ortaq fayldan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
+function goDep(k){ if (k === 'all') view = 'all'; else { DEP = k; S = DBS[k] || (DBS[k] = seedState(k)); base = idx(S); if (!R().views.includes(view) || view === 'set') view = 'dash'; } render(); }
+function render(){ document.body.classList.toggle('ro', RO());
+  $('header h1').textContent = !CFG.role ? 'AZZA Qida Fabriki — Əməliyyat Paneli' : REHBER() ? 'AZZA — Rəhbər paneli (baxış)' : 'AZZA — ' + R().name;
+  if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && view !== 'all' && view !== 'set' && !R().views.includes(view)) view = 'dash';
+  if (!['all','role','set'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
+  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, eq:rEq, flt:rFlt, pm:rPm, log:rLog, set:rSet})[view]();
+  if (RO() && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   setSync(); }
 
 /* ---------- generic modal form ---------- */
@@ -462,15 +497,9 @@ function uniq(t, k){ return [...new Set(S.waste[t].map(r => r[k]).filter(Boolean
 function wasteRows(t, ym){ return S.waste[t].filter(r => inMonth(r.date, ym)).sort((a,b)=>a.date.localeCompare(b.date)).map(r => ({...r, ...WS[t].calc(r), _r:r})); }
 function wasteSum(ym){ const o = {}; for (const t in WS) { const rows = wasteRows(t, ym); o[t] = {n:rows.length, qty:sum(rows, r=>r[WS[t].qty]), money:sum(rows, r=>r[WS[t].money])}; } return o; }
 function rWaste(){
-  const t = sub.waste, D = WS[t], rows = wasteRows(t, M), ws = wasteSum(M);
-  const cost = ws.meiset.money + ws.vaxti.money + ws.plastik.money + ws.cirkab.money;
-  let h = `<h2>Tullantılar</h2><p class="sub">${monthName(M)} — daşınma, utilizasiya və satış jurnalları</p><div class="cards">
-    <div class="card"><div class="k">Cəmi xərc (utilizasiya)</div><div class="v">${fmt2(cost)} ₼</div><div class="s">məişət + vaxtı bitmiş + plastik + çirkab</div></div>
-    <div class="card"><div class="k">Satış gəliri</div><div class="v" style="color:var(--ok)">${fmt2(ws.satis.money)} ₼</div><div class="s">${fmt(ws.satis.qty)} kg, ${ws.satis.n} satış</div></div>
-    <div class="card"><div class="k">Məişət reysləri</div><div class="v">${ws.meiset.n}</div><div class="s">${fmt(ws.meiset.qty)} konteyner</div></div>
-    <div class="card"><div class="k">Vaxtı bitmiş</div><div class="v">${fmt(ws.vaxti.qty)} kg</div><div class="s">${ws.vaxti.n} reys · ${fmt2(ws.vaxti.money)} ₼</div></div>
-    <div class="card"><div class="k">Təkrar emal yığılıb</div><div class="v">${fmt(ws.emal.qty)} kg</div><div class="s">dəyəri ${fmt2(ws.emal.money)} ₼</div></div></div>`;
-  h += `<div class="tabs">${Object.entries(WS).map(([k,x]) => `<button class="${k===t?'on':''}" onclick="sub.waste='${k}';render()">${x.t} (${ws[k].n})</button>`).join('')}</div>`;
+  const t = sub.waste, D = WS[t], rows = wasteRows(t, M), ws = wasteSum(M), MY = R().waste;
+  let h = `<h2>Tullantılar</h2><p class="sub">${monthName(M)} — daşınma, utilizasiya və satış jurnalları</p><div class="cards">${MY.map(k => `<div class="card"><div class="k">${WS[k].t}</div><div class="v" ${k === 'satis' ? 'style="color:var(--ok)"' : ''}>${fmt(ws[k].qty, ws[k].qty % 1 ? 2 : 0)} <small style="font-size:13px">${{say:'konteyner', kg:'kg', hecm:'m³'}[WS[k].qty] || ''}</small></div><div class="s">${ws[k].n} qeyd · ${WS[k].moneyLabel} ${fmt2(ws[k].money)} ₼</div></div>`).join('')}</div>`;
+  h += `<div class="tabs">${Object.entries(WS).filter(([k]) => MY.includes(k)).map(([k,x]) => `<button class="${k===t?'on':''}" onclick="sub.waste='${k}';render()">${x.t} (${ws[k].n})</button>`).join('')}</div>`;
   h += `<div class="row noprint"><button class="btn p" onclick="addWaste()">+ Yeni qeyd</button><button class="btn" onclick="wasteParams()">Tariflər</button><button class="btn" onclick="exportWaste()">Excel-ə ixrac (bütün jurnallar)</button><button class="btn" onclick="window.print()">Çap et</button></div>`;
   if (t === 'emal') { const by = {}; rows.forEach(r => { const m = r.material || '—'; by[m] = by[m] || {kg:0, m:0}; by[m].kg += num(r.kg)||0; by[m].m += r.mebleg; });
     const sold = {}; wasteRows('satis', M).forEach(r => { const m = r.material||'—'; sold[m] = (sold[m]||0) + (num(r.kg)||0); });
@@ -484,9 +513,9 @@ function addWaste(){ const t = sub.waste, D = WS[t]; const lastR = [...S.waste[t
   const keep = {}; ['sirket','masin','surucu','yer','menteqe','alici','qiymet','tarif','material','nov','mehsul'].forEach(k => { if (lastR[k] != null && lastR[k] !== '') keep[k] = lastR[k]; });
   modal('Yeni qeyd — ' + D.t, D.fields, {...keep, date: todayISO().slice(0,7)===M ? todayISO() : `${M}-01`}, v => S.waste[t].push({id:uid(), ...v})); }
 function wasteParams(){ modal('Tariflər', [{k:'konteynerHecm',label:'1 konteyner həcmi (m³)',type:'num'},{k:'konteynerQiymet',label:'1 konteyner qiyməti (AZN)',type:'num'},{k:'vaxtiTarif',label:'Vaxtı bitmiş tarif (AZN/kg)',type:'num'},{k:'plastikTarif',label:'Plastik tarif (AZN/m³)',type:'num'},{k:'cirkabTarif',label:'Çirkab tarif (AZN/m³)',type:'num'}], P(), v => Object.assign(S.waste.params, v)); }
-function exportWaste(){ const sheets = Object.entries(WS).map(([t, D]) => { const rows = wasteRows(t, M);
+function exportWaste(){ const sheets = Object.entries(WS).filter(([k]) => R().waste.includes(k)).map(([t, D]) => { const rows = wasteRows(t, M);
   return {name:D.t.slice(0,31), widths:[5,...D.cols.map(([k])=>k==='date'?12:14)], rows:[[`${D.t} — ${monthName(M)}`], ['№', ...D.cols.map(c=>c[1])], ...rows.map((r,i) => [i+1, ...D.cols.map(([k,,n]) => k==='date'?dShow(r.date): n ? (num(r[k])==null?'':Math.round(num(r[k])*1000)/1000) : (r[k]??''))]), ['Cəmi', ...D.cols.map(([k]) => k===D.money?Math.round(sum(rows,r=>r[k])*100)/100 : k===D.qty?sum(rows,r=>r[k]):'')]]}; });
-  const ws = wasteSum(M); sheets.unshift({name:'Xülasə', widths:[30,12,14,16], rows:[[`Tullantılar — ${monthName(M)}`],['Jurnal','Qeyd sayı','Miqdar','Məbləğ AZN'], ...Object.entries(WS).map(([t,D]) => [D.t, ws[t].n, Math.round(ws[t].qty*100)/100, Math.round(ws[t].money*100)/100])]});
+  const ws = wasteSum(M); sheets.unshift({name:'Xülasə', widths:[30,12,14,16], rows:[[`Tullantılar — ${monthName(M)}`],['Jurnal','Qeyd sayı','Miqdar','Məbləğ AZN'], ...Object.entries(WS).filter(([k]) => R().waste.includes(k)).map(([t,D]) => [D.t, ws[t].n, Math.round(ws[t].qty*100)/100, Math.round(ws[t].money*100)/100])]});
   xlsx(`Tullantilar_${M}.xlsx`, sheets); }
 
 /* ================= VACATION ================= */
@@ -560,45 +589,105 @@ function exportVac(){ const B = balances();
    {name:'BG', widths:[30,16,12], rows:[['İşçi','Qrup','Tarix'], ...[...S.vacation.bgWork].sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name)).map(r=>[r.name,r.group,dShow(r.date)])]}]); }
 
 /* ================= DASHBOARD ================= */
+function dashData(role, ym){
+  const td = todayISO(), al = [], cards = [], v = ROLES[role].views;
+  const card = (k, val, s, color) => cards.push({k, v:val, s, color});
+  if (v.includes('water')) {
+    const w = waterStats(ym), lastW = waterRows().pop();
+    card('Su sərfiyyatı', fmt(w.tot) + ' m³', `orta ${fmt(w.avg)} m³/gün · son qeyd ${lastW ? dShow(lastW.date) : '—'}`);
+    if (w.anom.length) al.push(`<span class="tag bad">Su</span> ${w.anom.length} gün sərfiyyat normadan kənardır: ${w.anom.map(r=>`${+r.date.slice(8)} (${fmt(r.cons)} m³)`).join(', ')}`);
+    if (inMonth(td, ym) && lastW && lastW.date < addDays(td, -1)) al.push(`<span class="tag warn">Su</span> Son göstərici ${dShow(lastW.date)} tarixindədir — gündəlik qeyd buraxılıb`);
+  }
+  if (v.includes('box')) {
+    const b = boxStats(ym), lastB = S.boxes.rows.map(r=>r.date).sort().pop(), tT = BT.reduce((s,[k])=>s+(S.boxes.targets[k]||0),0);
+    card('Yuyulan boks', fmt(b.tot), `orta ${fmt(b.days ? b.tot / b.days : null)}/gün · hədəf ${fmt(tT)}`);
+    if (inMonth(td, ym) && lastB && lastB < addDays(td, -1)) al.push(`<span class="tag warn">Boks</span> Son qeyd ${dShow(lastB)} tarixindədir`);
+  }
+  if (v.includes('waste')) {
+    const ws = wasteSum(ym), my = ROLES[role].waste;
+    const cost = my.filter(t => t !== 'satis' && t !== 'emal').reduce((s, t) => s + ws[t].money, 0);
+    card('Tullantı xərci', fmt2(cost) + ' ₼', my.filter(t => t !== 'satis' && t !== 'emal').map(t => `${WS[t].t.split(' ')[0]} ${ws[t].n}`).join(' · ') + ' reys');
+    if (my.includes('satis')) card('Tullantı satışı', fmt2(ws.satis.money) + ' ₼', fmt(ws.satis.qty) + ' kg', 'var(--ok)');
+    if (my.includes('emal')) card('Təkrar emal', fmt(ws.emal.qty) + ' kg', 'dəyəri ' + fmt2(ws.emal.money) + ' ₼');
+    if (my.includes('satis')) { const unpaid = wasteRows('satis', ym).filter(r => r.odenis !== 'Ödənilib'); if (unpaid.length) al.push(`<span class="tag warn">Satış</span> ${unpaid.length} satışın ödənişi alınmayıb — ${fmt2(sum(unpaid,r=>r.mebleg))} ₼`); }
+    const noAkt = ['vaxti','plastik','cirkab'].filter(t => my.includes(t)).flatMap(t => wasteRows(t, ym).filter(r => r.aktVar === 'Yoxdur'));
+    if (noAkt.length) al.push(`<span class="tag bad">Akt</span> ${noAkt.length} daşınmanın aktı yoxdur`);
+    if (my.includes('emal')) { const tc = wasteRows('emal', ym).filter(r => r.yoxlama === 'Yoxlanmalıdır'); if (tc.length) al.push(`<span class="tag warn">Təkrar emal</span> ${tc.length} qeyd "Yoxlanmalıdır" statusundadır`); }
+  }
+  if (v.includes('vac')) {
+    const cur = S.vacation.records.filter(r => r.start <= td && vacEnd(r) >= td);
+    const ret = S.vacation.records.filter(r => { const x = addDays(vacEnd(r), 1); return x >= td && x <= addDays(td, 7); });
+    card('Məzuniyyətdə', cur.length, '7 gündə qayıdan: ' + ret.length);
+    const neg = balances().filter(x => x.bal < 0); if (neg.length) al.push(`<span class="tag bad">Məzuniyyət</span> Mənfi qalıq: ${neg.map(x=>esc(x.name)).join(', ')}`);
+  }
+  if (v.includes('eq')) {
+    const e = engStats(ym);
+    card('Açıq nasazlıq', e.open.length, `təcili: ${e.urgent.length}`, e.urgent.length ? 'var(--bad)' : '');
+    card('Planlı xidmət', e.overdue.length + ' gecikir', `bu həftə: ${e.week.length} · cəmi ${S.pm.rows.length} iş`, e.overdue.length ? 'var(--bad)' : '');
+    card('Jurnal qeydləri', e.rows.length, `son qeyd ${e.last ? dShow(e.last) : '—'}`);
+    card('Dayanan avadanlıq', e.stopped.length, e.stopped.map(x => x.unit).join(', ') || 'hamısı işləyir', e.stopped.length ? 'var(--warn)' : '');
+    if (e.urgent.length) al.push(`<span class="tag bad">Nasazlıq</span> ${e.urgent.length} təcili nasazlıq açıqdır: ${e.urgent.map(r => esc(r.unit || '') + ' — ' + esc(String(r.problem || '').slice(0, 40))).join('; ')}`);
+    else if (e.open.length) al.push(`<span class="tag warn">Nasazlıq</span> ${e.open.length} nasazlıq bağlanmayıb`);
+    if (e.overdue.length) al.push(`<span class="tag bad">Planlı xidmət</span> ${e.overdue.length} iş gecikir: ${e.overdue.slice(0, 5).map(r => esc(r.unit) + ' — ' + esc(r.work)).join('; ')}`);
+    if (e.stopped.length) al.push(`<span class="tag warn">Avadanlıq</span> Dayanıb / təmirdə: ${e.stopped.map(x => esc(x.unit)).join(', ')}`);
+    if (inMonth(td, ym) && (!e.last || e.last < addDays(td, -1))) al.push(`<span class="tag warn">Jurnal</span> Avadanlıq jurnalına ${e.last ? dShow(e.last) + ' tarixindən bəri' : 'hələ'} qeyd yazılmayıb`);
+  }
+  if (!S.shifts.months[ym]) al.push(`<span class="tag warn">Növbə</span> ${monthName(ym)} üçün növbə qrafiki hələ yaradılmayıb`);
+  return {cards, al};
+}
+function cardsHtml(cards){ return `<div class="cards">${cards.map(c => `<div class="card"><div class="k">${c.k}</div><div class="v" ${c.color ? `style="color:${c.color}"` : ''}>${c.v}</div><div class="s">${c.s}</div></div>`).join('')}</div>`; }
 function rDash(){
-  const td = todayISO(), ds = inMonth(td, M) ? td : `${M}-01`;
-  const duty = onDuty(ds), w = waterStats(M), b = boxStats(M), ws = wasteSum(M), B = balances();
-  const cost = ws.meiset.money + ws.vaxti.money + ws.plastik.money + ws.cirkab.money;
-  const unpaid = wasteRows('satis', M).filter(r => r.odenis !== 'Ödənilib');
-  const noAkt = ['vaxti','plastik','cirkab'].flatMap(t => wasteRows(t, M).filter(r => r.aktVar === 'Yoxdur').map(r => ({...r, t})));
-  const toCheck = wasteRows('emal', M).filter(r => r.yoxlama === 'Yoxlanmalıdır');
-  const cur = S.vacation.records.filter(r => r.start <= td && vacEnd(r) >= td);
-  const ret = S.vacation.records.filter(r => { const x = addDays(vacEnd(r), 1); return x >= td && x <= addDays(td, 7); });
-  const lastW = waterRows().pop(), lastB = S.boxes.rows.map(r=>r.date).sort().pop();
-  const tTarget = BT.reduce((s,[k])=>s+(S.boxes.targets[k]||0),0);
-  let h = `<h2>Ümumi panel</h2><p class="sub">${monthName(M)} · bu gün ${dShow(td)}, ${WDL[new Date().getDay()]}</p><div class="cards">
-    <div class="card"><div class="k">Su sərfiyyatı</div><div class="v">${fmt(w.tot)} m³</div><div class="s">orta ${fmt(w.avg)} m³/gün · son qeyd ${lastW?dShow(lastW.date):'—'}</div></div>
-    <div class="card"><div class="k">Yuyulan boks</div><div class="v">${fmt(b.tot)}</div><div class="s">orta ${fmt(b.days?b.tot/b.days:null)}/gün · hədəf ${fmt(tTarget)}</div></div>
-    <div class="card"><div class="k">Tullantı xərci</div><div class="v">${fmt2(cost)} ₼</div><div class="s">${ws.meiset.n + ws.vaxti.n + ws.plastik.n + ws.cirkab.n} reys</div></div>
-    <div class="card"><div class="k">Tullantı satışı</div><div class="v" style="color:var(--ok)">${fmt2(ws.satis.money)} ₼</div><div class="s">${fmt(ws.satis.qty)} kg</div></div>
-    <div class="card"><div class="k">Məzuniyyətdə</div><div class="v">${cur.length}</div><div class="s">7 gündə qayıdan: ${ret.length}</div></div></div>`;
-  const al = [];
-  if (w.anom.length) al.push(`<span class="tag bad">Su</span> ${w.anom.length} gün sərfiyyat normadan kənardır: ${w.anom.map(r=>`${+r.date.slice(8)} (${fmt(r.cons)} m³)`).join(', ')}`);
-  if (inMonth(td, M) && lastW && lastW.date < addDays(td, -1)) al.push(`<span class="tag warn">Su</span> Son göstərici ${dShow(lastW.date)} tarixindədir — gündəlik qeyd buraxılıb`);
-  if (inMonth(td, M) && lastB && lastB < addDays(td, -1)) al.push(`<span class="tag warn">Boks</span> Son qeyd ${dShow(lastB)} tarixindədir`);
-  if (unpaid.length) al.push(`<span class="tag warn">Satış</span> ${unpaid.length} satışın ödənişi alınmayıb — ${fmt2(sum(unpaid,r=>r.mebleg))} ₼`);
-  if (noAkt.length) al.push(`<span class="tag bad">Akt</span> ${noAkt.length} daşınmanın aktı yoxdur`);
-  if (toCheck.length) al.push(`<span class="tag warn">Təkrar emal</span> ${toCheck.length} qeyd "Yoxlanmalıdır" statusundadır`);
-  const neg = B.filter(x=>x.bal<0); if (neg.length) al.push(`<span class="tag bad">Məzuniyyət</span> Mənfi qalıq: ${neg.map(x=>esc(x.name)).join(', ')}`);
-  const md = S.shifts.months[M]; if (!md) al.push(`<span class="tag warn">Növbə</span> ${monthName(M)} üçün növbə qrafiki hələ yaradılmayıb`);
-  h += `<div class="two"><div class="panel"><b>Diqqət tələb edənlər</b><ul class="alerts">${al.length?al.map(x=>`<li>${x}</li>`).join(''):'<li class="muted">Hər şey qaydasındadır</li>'}</ul></div>`;
-  h += `<div class="panel"><b>${dShow(ds)} — növbədə olanlar</b>${duty.length?duty.map(x => `<div style="margin-top:8px"><span class="muted">${esc(x.g.name)}:</span> ${x.list.length?x.list.map(p=>`${esc(p.name.split(' ').slice(0,2).join(' '))} ${codeHtml(p.code)}`).join(', '):'<span class="muted">—</span>'}</div>`).join(''):'<p class="muted">Qrafik yoxdur</p>'}
-    ${cur.length?`<div style="margin-top:10px"><span class="muted">Məzuniyyətdə:</span> ${cur.map(r=>`${esc(r.name.split(' ').slice(0,2).join(' '))} <span class="muted">(${dShow(addDays(vacEnd(r),1))} çıxır)</span>`).join(', ')}</div>`:''}</div></div>`;
-  h += `<div class="two"><div class="panel"><b>Su — sutkalıq sərfiyyat (m³)</b>${bars(w.rows.map(r=>r.cons), w.rows.map(r=>+r.date.slice(8)), {line:w.avg, lineLabel:'orta'})}</div>
-    <div class="panel"><b>Boks yuma — gündəlik cəmi</b>${bars(b.rows.map(b.t), b.rows.map(r=>+r.date.slice(8)), {line:tTarget, lineLabel:'hədəf'})}</div></div>`;
-  h += `<div class="panel noprint quick"><b>Tez əlavə et:</b> <button class="btn sm" onclick="addWater()">Su göstəricisi</button> <button class="btn sm" onclick="addBox()">Boks yuma</button> <button class="btn sm" onclick="sub.waste='meiset';addWaste()">Məişət reysi</button> <button class="btn sm" onclick="sub.waste='emal';addWaste()">Təkrar emal</button> <button class="btn sm" onclick="sub.waste='satis';addWaste()">Satış</button> <button class="btn sm" onclick="addVac()">Məzuniyyət</button></div>`;
+  const td = todayISO(), ds = inMonth(td, M) ? td : `${M}-01`, role = ROLE(), v = R().views;
+  const duty = onDuty(ds), {cards, al} = dashData(role, M);
+  const cur = v.includes('vac') ? S.vacation.records.filter(r => r.start <= td && vacEnd(r) >= td) : [];
+  let h = `<h2>${esc(R().name)} — ümumi panel</h2><p class="sub">${monthName(M)} · bu gün ${dShow(td)}, ${WDL[new Date().getDay()]}</p>` + cardsHtml(cards);
+  h += `<div class="two"><div class="panel"><b>Diqqət tələb edənlər</b><ul class="alerts">${al.length ? al.map(x => `<li>${x}</li>`).join('') : '<li class="muted">Hər şey qaydasındadır</li>'}</ul></div>`;
+  h += `<div class="panel"><b>${dShow(ds)} — növbədə olanlar</b>${duty.length ? duty.map(x => `<div style="margin-top:8px"><span class="muted">${esc(x.g.name)}:</span> ${x.list.length ? x.list.map(p => `${esc(p.name.split(' ').slice(0,2).join(' '))} ${codeHtml(p.code)}`).join(', ') : '<span class="muted">—</span>'}</div>`).join('') : '<div class="muted" style="margin-top:8px">Növbə qrafiki yoxdur</div>'}
+    ${cur.length ? `<div style="margin-top:10px"><span class="muted">Məzuniyyətdə:</span> ${cur.map(r => `${esc(r.name.split(' ').slice(0,2).join(' '))} <span class="muted">(${dShow(addDays(vacEnd(r),1))} çıxır)</span>`).join(', ')}</div>` : ''}</div></div>`;
+  const ch = [];
+  if (v.includes('water')) { const w = waterStats(M); ch.push(`<div class="panel"><b>Su — sutkalıq sərfiyyat (m³)</b>${bars(w.rows.map(r=>r.cons), w.rows.map(r=>+r.date.slice(8)), {line:w.avg, lineLabel:'orta'})}</div>`); }
+  if (v.includes('box')) { const b = boxStats(M), tT = BT.reduce((s,[k])=>s+(S.boxes.targets[k]||0),0); ch.push(`<div class="panel"><b>Boks yuma — gündəlik cəmi</b>${bars(b.rows.map(b.t), b.rows.map(r=>+r.date.slice(8)), {line:tT, lineLabel:'hədəf'})}</div>`); }
+  if (v.includes('eq')) { const e = engStats(M), per = {}; e.flts.forEach(r => per[r.unit || '—'] = (per[r.unit || '—'] || 0) + 1); const ks = Object.keys(per);
+    ch.push(`<div class="panel"><b>Bu ay nasazlıqlar — avadanlıq üzrə</b>${ks.length ? bars(ks.map(k => per[k]), ks) : '<p class="muted">Bu ay nasazlıq qeydə alınmayıb</p>'}</div>`); }
+  if (ch.length) h += `<div class="two">${ch.join('')}</div>`;
+  if (!RO()) {
+    const q = [];
+    if (v.includes('water')) q.push(`<button class="btn sm" onclick="addWater()">Su göstəricisi</button>`);
+    if (v.includes('box')) q.push(`<button class="btn sm" onclick="addBox()">Boks yuma</button>`);
+    R().waste.forEach(t => q.push(`<button class="btn sm" onclick="sub.waste='${t}';addWaste()">${WS[t].t}</button>`));
+    if (v.includes('eq')) q.push(`<button class="btn sm" onclick="addEq()">Jurnal qeydi</button>`, `<button class="btn sm" onclick="addFlt()">Nasazlıq</button>`);
+    if (v.includes('vac')) q.push(`<button class="btn sm" onclick="addVac()">Məzuniyyət</button>`);
+    h += `<div class="panel noprint quick"><b>Tez əlavə et:</b> ${q.join(' ')}</div>`;
+  }
+  $('#main').innerHTML = h;
+}
+/* --- rəhbər: üç şöbə bir səhifədə --- */
+function rAll(){
+  const keep = S, td = todayISO();
+  let h = `<h2>Ümumi baxış — 3 şöbə</h2><p class="sub">${monthName(M)} · bu gün ${dShow(td)}, ${WDL[new Date().getDay()]} · məlumatlar buluddan hər 30 saniyədən bir yenilənir</p>`;
+  if (!CFG.key) h += `<div class="panel"><b>Buluda qoşulmayıb.</b> <span class="muted">Ayarlar bölməsində rəhbər açarını yazıb "Qoşul" basın.</span> <button class="btn sm" onclick="go('set')">Ayarlar</button></div>`;
+  const all = [];
+  for (const d of DEPS) {
+    S = DBS[d] || seedState(d);
+    const x = DSYNC[d] || {}, {cards, al} = dashData(d, M);
+    const L = (S._log || []), today = L.filter(e => dISO(new Date(e.t)) === td).length, last = L[L.length - 1];
+    al.forEach(a => all.push(`<b>${ROLES[d].name}:</b> ${a}`));
+    h += `<div class="depcard"><div class="row" style="justify-content:space-between;align-items:baseline"><div><h3>${ROLES[d].name} <span class="muted" style="font-weight:400;font-size:14px">· ${ROLES[d].who}</span></h3>
+      <span class="muted">${x.err ? `<span class="tag bad">${esc(x.err)}</span>` : S._at ? `Son dəyişiklik: <b>${esc(S._by || '—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')} · bu gün ${today} dəyişiklik` : 'Hələ buluda məlumat yazılmayıb'}</span></div>
+      <button class="btn sm" onclick="goDep('${d}')">Ətraflı bax →</button></div>
+      <div class="minicards">${cards.map(c => `<div><div class="k">${c.k}</div><div class="v" ${c.color ? `style="color:${c.color}"` : ''}>${c.v}</div></div>`).join('')}</div>
+      ${al.length ? `<ul class="alerts" style="margin:4px 0 0">${al.map(a => `<li>${a}</li>`).join('')}</ul>` : '<span class="muted">Diqqət tələb edən məsələ yoxdur</span>'}
+      ${last ? `<div class="muted" style="margin-top:6px;font-size:12px">Son əməliyyat: ${new Date(last.t).toLocaleString('az-AZ')} · ${esc(last.by)} · ${esc(last.sec)} · ${esc(last.act)} ${esc(last.d || '')}</div>` : ''}</div>`;
+  }
+  S = keep;
   $('#main').innerHTML = h;
 }
 
 /* ================= SETTINGS ================= */
 function rSet(){
-  let size = 0; try { size = (localStorage.getItem(KEY)||'').length; } catch(e) {}
-  $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">Məlumatlar bu kompüterin brauzerində saxlanılır. Mütəmadi ehtiyat nüsxə endirin.</p>${shareSettings()}
+  let size = 0; try { size = (localStorage.getItem(LSK())||'').length; } catch(e) {}
+  $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">${REHBER() ? 'Rəhbər paneli — üç şöbənin məlumatına buluddan baxış' : esc(R().name) + ' paneli. Məlumatlar bu kompüterdə və buludda saxlanılır.'}</p>${REHBER() ? rehberSettings() : shareSettings()}
+  <div class="panel"><b>Panelin növü</b><p class="hint">Hazırda: <b>${REHBER() ? 'Rəhbər (baxış)' : esc(R().name) + ' — ' + esc(R().who)}</b>. Başqa şöbənin panelinə keçmək lazım olsa dəyişin (bu kompüterdəki məlumat silinmir).</p><button class="btn" onclick="changeRole()">Paneli dəyiş</button></div>
   <div class="panel"><b>Ehtiyat nüsxə</b><p class="hint">JSON faylı bütün məlumatları saxlayır. Başqa kompüterə keçirmək və ya bərpa etmək üçün istifadə edin.</p>
     <div class="row"><button class="btn p" onclick="backup()">Ehtiyat nüsxəni endir (.json)</button><button class="btn" onclick="$('#fileIn').click()">Ehtiyat nüsxədən bərpa et</button><button class="btn" onclick="exportAll()">Bu ayın hamısını Excel-ə ixrac</button></div>
     <p class="hint">Hazırki həcm: ${fmt(size/1024)} KB · Yadda saxlama: ${saveOk?'<span class="tag ok">işləyir</span>':'<span class="tag bad">işləmir</span>'}</p></div>
@@ -615,7 +704,10 @@ function backup(){ dl(`AZZA_panel_ehtiyat_${todayISO()}.json`, new Blob([JSON.st
 $('#fileIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader();
   r.onload = () => { try { const d = JSON.parse(r.result); if (!d.shifts || !d.water || !d.vacation) throw 0; if (!confirm('Hazırki məlumatlar ehtiyat nüsxə ilə əvəz olunsun?')) return; S = d; base = null; save(); render(); toast('Bərpa olundu'); } catch(x) { alert('Fayl tanınmadı'); } };
   r.readAsText(f); e.target.value = ''; };
-function exportAll(){ toast('Fayllar endirilir...'); if (S.shifts.months[M]) exportShifts(); setTimeout(exportWater, 400); setTimeout(exportBox, 800); setTimeout(exportWaste, 1200); setTimeout(exportVac, 1600); }
+function exportAll(){ toast('Fayllar endirilir...'); const v = R().views, q = [];
+  if (v.includes('shift') && S.shifts.months[M]) q.push(exportShifts); if (v.includes('water')) q.push(exportWater); if (v.includes('box')) q.push(exportBox);
+  if (v.includes('waste')) q.push(exportWaste); if (v.includes('vac')) q.push(exportVac); if (v.includes('eq')) q.push(exportEng);
+  q.forEach((f, i) => setTimeout(f, i * 400)); }
 
 /* ================= XLSX WRITER (no library) ================= */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -659,7 +751,78 @@ const CFG_KEY = 'azza_panel_cfg';
 let CFG = {mode:'local', backend:'file', url:'', key:'', device:'', fileName:'', dirty:false};
 try { CFG = {...CFG, ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}')}; } catch(e) {}
 function saveCfg(){ try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch(e) {} }
-function RO(){ return CFG.mode === 'view'; }
+/* ================= ROLLAR: 3 şöbə paneli + rəhbər baxışı ================= */
+const CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyBdQafwNeSJml9fC9pJPZT9G9alcOULX0JIPFlGLooNOPTkf-eFvFxhqkZPJFal1o/exec';
+const ROLES = {
+  asif:   {name:'Mühafizə xidməti', who:'Asif', desc:'Növbə qrafikləri, su sayğacı, məişət və satış tullantısı, çirkab sular, məzuniyyət və BG',
+           views:['dash','shift','water','waste','vac','log','set'], waste:['meiset','cirkab','satis'], groups:['operator','nezaretci','paltar','seabreeze']},
+  perviz: {name:'Klininq şöbəsi', who:'Pərviz', desc:'Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbə qrafiki',
+           views:['dash','shift','box','waste','log','set'], waste:['vaxti','emal','plastik'], groups:['klininq']},
+  yaver:  {name:'Mühəndis xidməti', who:'Yavər', desc:'Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbə qrafiki',
+           views:['dash','shift','eq','flt','pm','log','set'], waste:[], groups:['mexanik']}
+};
+const DEPS = Object.keys(ROLES);
+let DEP = 'asif', DBS = {}, DREV = {}, DSYNC = {};
+const REHBER = () => CFG.role === 'rehber';
+const ROLE = () => REHBER() ? DEP : (CFG.role || 'asif');
+const R = () => ROLES[ROLE()] || ROLES.asif;
+const LSK = (r) => 'azza_panel_v2_' + (r || ROLE());
+function RO(){ return CFG.mode === 'view' || REHBER(); }
+function setRole(r){
+  CFG = {...CFG, role:r, mode:'local', backend:'cloud', url:CLOUD_URL, key:'', dirty:false, device: CFG.device || (ROLES[r] ? ROLES[r].who : 'Fərid')};
+  saveCfg(); location.reload();
+}
+function changeRole(){
+  if (!REHBER() && dirty && !confirm('Bu paneldə hələ buluda göndərilməmiş dəyişikliklər var. Yenə də dəyişilsin?')) return;
+  if (!confirm('Panelin növü dəyişilsin? Bu kompüterdəki məlumat silinmir, yenidən bu panelə qayıda bilərsiniz.')) return;
+  CFG.role = ''; CFG.mode = 'local'; CFG.key = ''; saveCfg(); location.reload();
+}
+function rRole(){
+  $('#main').innerHTML = `<h2>Bu kompüterdə hansı panel işləyəcək?</h2><p class="sub">Bir dəfə seçilir. Hər şöbənin öz bazası var; rəhbər üçünə də baxır.</p>
+  <div class="roles">${DEPS.map(d => `<button onclick="setRole('${d}')"><b>${ROLES[d].name}</b><span class="muted">${ROLES[d].who} · ${ROLES[d].desc}</span></button>`).join('')}
+  <button onclick="setRole('rehber')"><b>Rəhbər — ümumi baxış</b><span class="muted">Fərid · üç şöbənin hamısına baxış (redaktə yoxdur)</span></button></div>`;
+}
+/* --- rəhbər: 3 bazanı oxuyur --- */
+async function rehberGet(d, meta){
+  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + d + (meta ? '&meta=1' : '') + '&_=' + Date.now();
+  const j = await (await fetch(u)).json(); if (j.error) throw new Error(j.error); return j;
+}
+async function rehberSync(){
+  if (!REHBER() || !CFG.url || !CFG.key) { setSync(); return; }
+  if (busy) return; busy = true; let changed = false;
+  for (const d of DEPS) {
+    try {
+      const m = await rehberGet(d, true);
+      DSYNC[d] = {err:'', rev:m.rev, by:m.by, at:m.at, t:Date.now()};
+      if (m.rev && m.rev !== DREV[d]) {
+        const j = await rehberGet(d, false);
+        if (j.data) { const st = ensure(j.data); st._rev = j.rev; DBS[d] = st; DREV[d] = j.rev; changed = true; try { localStorage.setItem(LSK(d), JSON.stringify(st)); } catch(e) {} }
+      }
+    } catch(e) { DSYNC[d] = {...(DSYNC[d] || {}), err: netMsg(e)}; }
+  }
+  lastSync = Date.now(); syncErr = '';
+  if (DBS[DEP] && S !== DBS[DEP]) { S = DBS[DEP]; base = idx(S); }
+  busy = false; if (changed) safeRender(); else { setSync(); nav(); }
+}
+async function rehberConnect(){
+  const url = ($('#cUrl') || {}).value?.trim() || CLOUD_URL, key = ($('#cKey') || {}).value?.trim();
+  if (!key) return alert('Rəhbər açarını yazın');
+  const old = {...CFG}; CFG.url = url; CFG.key = key;
+  try { for (const d of DEPS) await rehberGet(d, true); }
+  catch(e) { Object.assign(CFG, old); return alert('Qoşulmaq alınmadı: ' + netMsg(e)); }
+  CFG.mode = 'view'; CFG.backend = 'cloud'; saveCfg(); DREV = {}; startPoll(); toast('Buluda qoşuldu — 3 şöbə yüklənir'); await rehberSync(); render();
+}
+function rehberSettings(){
+  const row = d => { const x = DSYNC[d] || {};
+    return `<tr><td><b>${ROLES[d].name}</b><br><span class="muted">${ROLES[d].who}</span></td><td>${x.err ? `<span class="tag bad">${esc(x.err)}</span>` : x.rev ? '<span class="tag ok">qoşulub</span>' : x.t ? '<span class="tag mute">hələ məlumat yoxdur</span>' : '<span class="tag mute">—</span>'}</td>
+      <td>${x.at ? new Date(x.at).toLocaleString('az-AZ') : '—'}</td><td>${esc(x.by || '—')}</td></tr>`; };
+  return `<div class="panel"><b>☁ Bulud — rəhbər baxışı</b>
+    <p class="hint">Üç şöbənin bazası buradan oxunur, hər 30 saniyədən bir yenilənir. Redaktə yoxdur. Rəhbər açarı yalnız sizdə olmalıdır.</p>
+    <div class="form" style="max-width:680px"><label>Web app linki</label><input id="cUrl" value="${esc(CFG.url || CLOUD_URL)}"><label>Rəhbər açarı</label><input id="cKey" value="${esc(CFG.key)}" placeholder="rəhbər açarı"></div>
+    <div class="row" style="margin-top:10px"><button class="btn p" onclick="rehberConnect()">${CFG.key ? 'Yenidən qoşul' : 'Qoşul'}</button>${CFG.key ? '<button class="btn" onclick="DREV={};rehberSync()">İndi yenilə</button>' : ''}</div>
+    <div class="tw" style="margin-top:12px"><table><thead><tr><th>Şöbə</th><th>Vəziyyət</th><th>Son dəyişiklik</th><th>Kim yazıb</th></tr></thead><tbody>${DEPS.map(row).join('')}</tbody></table></div></div>`;
+}
+
 const FS_OK = typeof window.showOpenFilePicker === 'function';
 let mergedNow = false, FH = null, fhOk = false, lastRev = null, lastMod = 0, lastSync = null, syncErr = '', busy = false, again = false, base = null, dirty = !!CFG.dirty, poll = null, waitRender = false;
 
@@ -668,7 +831,7 @@ async function idbSet(v){ try { const db = await idb(); await new Promise(res =>
 async function idbGet(){ try { const db = await idb(); return await new Promise(res => { const q = db.transaction('h').objectStore('h').get('file'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e) { return null; } }
 
 /* --- qeydlərin izlənməsi: hər qeydə dəyişmə vaxtı (_t), silinənlərə işarə (_del), jurnal (_log) --- */
-const SEC = [['shifts','Növbə qrafiki'],['water','Su sayğacı'],['boxes','Boks yuma'],['waste.meiset','Məişət tullantısı'],['waste.vaxti','Vaxtı bitmiş məhsul'],['waste.emal','Təkrar emal'],['waste.plastik','Plastik qablar'],['waste.cirkab','Çirkab sular'],['waste.satis','Satış'],['vacation.records','Məzuniyyət'],['vacation.employees','İşçilər'],['vacation.bgWork','Bayram günü işi'],['holidays','Bayram təqvimi']];
+const SEC = [['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['shifts','Növbə qrafiki'],['water','Su sayğacı'],['boxes','Boks yuma'],['waste.meiset','Məişət tullantısı'],['waste.vaxti','Vaxtı bitmiş məhsul'],['waste.emal','Təkrar emal'],['waste.plastik','Plastik qablar'],['waste.cirkab','Çirkab sular'],['waste.satis','Satış'],['vacation.records','Məzuniyyət'],['vacation.employees','İşçilər'],['vacation.bgWork','Bayram günü işi'],['holidays','Bayram təqvimi']];
 const secOf = p => (SEC.find(([k]) => p.startsWith(k)) || [, p])[1];
 function idx(o){ const out = {}; walk(o, '', out, true); return out; }
 function walk(o, path, out, root){
@@ -679,7 +842,7 @@ function walk(o, path, out, root){
 }
 function descOf(r, path){
   const m = /months\.(\d{4}-\d{2})/.exec(path || '');
-  return [m ? monthName(m[1]) : '', r.date ? dShow(r.date) : '', r.start ? dShow(r.start) + (r.days ? ` (${r.days} gün)` : '') : '', r.name || '', r.material || '', r.mehsul || '',
+  return [m ? monthName(m[1]) : '', r.date ? dShow(r.date) : '', r.unit || '', r.work || '', r.problem ? String(r.problem).slice(0, 60) : '', r.start ? dShow(r.start) + (r.days ? ` (${r.days} gün)` : '') : '', r.name || '', r.material || '', r.mehsul || '',
     r.reading != null && r.reading !== '' ? 'göstərici ' + r.reading : '', r.kg != null && r.kg !== '' ? r.kg + ' kg' : '', r.say != null && r.say !== '' && r.date ? r.say + ' ədəd' : '', r.goy != null && r.goy !== '' ? 'göy ' + r.goy : ''].filter(Boolean).join(' · ').slice(0, 140);
 }
 function stamp(){
@@ -722,18 +885,18 @@ function mergeAll(a, b){
   m._log = [...(b._log || []), ...(a._log || [])].filter(e => { const k = e.t + '|' + e.id + '|' + e.act + '|' + e.by; if (seen.has(k)) return false; seen.add(k); return true; }).sort((x, y) => x.t - y.t).slice(-600);
   m._del = del; return m;
 }
-function fixIds(){ (S.holidays || []).forEach(h => { if (!h.id) h.id = 'h' + (h.date || uid()); }); }
+function fixIds(){ ensure(); (S.holidays || []).forEach(h => { if (!h.id) h.id = 'h' + (h.date || uid()); }); }
 
 /* --- bulud (Google Apps Script) --- */
 const CLOUD = () => CFG.backend === 'cloud';
 function connected(){ return CFG.mode !== 'local' && (CLOUD() ? !!CFG.url : !!FH && fhOk); }
 function netMsg(e){ return /fetch|network|Load failed|NetworkError/i.test(String(e && e.message || e)) ? 'İnternet bağlantısı yoxdur — məlumat bu kompüterdə saxlanılır, bağlantı gələndə göndəriləcək' : (e && e.message) || String(e); }
 async function cloudGet(meta){
-  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + (meta ? '&meta=1' : '') + '&_=' + Date.now();
+  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + (CFG.role || 'asif') + (meta ? '&meta=1' : '') + '&_=' + Date.now();
   const j = await (await fetch(u)).json(); if (j.error) throw new Error(j.error); return j;
 }
 async function cloudPost(body){
-  const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, ...body})});
+  const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, db:CFG.role || 'asif', ...body})});
   const j = await r.json(); if (j.error) throw new Error(j.error); return j;
 }
 /* --- faylla iş --- */
@@ -761,9 +924,10 @@ async function writeRemote(){
   const w = await FH.createWritable(); await w.write(JSON.stringify(S)); await w.close();
   lastMod = (await FH.getFile()).lastModified; lastRev = S._rev; dirty = false; CFG.dirty = false; saveCfg();
 }
-function cacheLocal(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+function cacheLocal(){ try { localStorage.setItem(LSK(), JSON.stringify(S)); } catch(e) {} }
 function safeRender(){ if (document.querySelector('.modal-bg, .popc')) { waitRender = true; return; } render(); }
 async function syncNow(){
+  if (REHBER()) return rehberSync();
   if (!connected()) { setSync(); return; }
   if (busy) { again = true; return; } busy = true;
   try {
@@ -784,6 +948,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 setInterval(() => { if (waitRender && !document.querySelector('.modal-bg, .popc')) { waitRender = false; render(); } }, 1500);
 
 async function autoConnect(){
+  if (REHBER()) { if (CFG.key) { startPoll(); rehberSync(); } else setSync(); return; }
   if (CFG.mode === 'local') { setSync(); return; }
   if (CLOUD()) { fhOk = true; setSync(); startPoll(); syncNow(); return; }
   if (!FS_OK) { syncErr = 'Bu brauzer ortaq faylı dəstəkləmir (Chrome və ya Edge lazımdır)'; setSync(); return; }
@@ -836,7 +1001,7 @@ async function cloudConnect(mode){
       S = r; fixIds(); base = idx(S); lastRev = r._rev; dirty = false; CFG.dirty = false;
     } else {
       if (mode === 'view') { Object.assign(CFG, old); return alert('Bulud hələ boşdur. Əvvəlcə nəzarətçi kompüterlərindən biri "Yazma" ilə qoşulmalıdır.'); }
-      if (!confirm('Bulud boşdur. Bu kompüterdəki bütün məlumatlar buluda yüklənəcək (bunu yalnız birinci kompüterdə edin). Davam edilsin?')) { Object.assign(CFG, old); return; }
+      if (!confirm('Bulud boşdur. Bu kompüterdəki bütün məlumatlar buluda yüklənəcək (bunu yalnız birinci kompüterdə edin).' + (CFG.role === 'asif' ? '\n\nDİQQƏT: köhnə panel faylında məlumat varsa, əvvəlcə həmin köhnə faylı buluda qoşun və ya oradan ehtiyat nüsxəni bura bərpa edin.' : '') + '\n\nDavam edilsin?')) { Object.assign(CFG, old); return; }
       fixIds(); base = idx(S); dirty = true;
     }
     CFG.mode = mode; FH = null; fhOk = true; saveCfg(); await idbSet(null);
@@ -852,6 +1017,7 @@ function setDevice(v){ CFG.device = v.trim(); saveCfg(); setSync(); }
 function setSync(){
   const el = $('#sync'); if (!el) return; let cls = '', t;
   const hm = x => x ? new Date(x).toLocaleTimeString('az-AZ', {hour:'2-digit', minute:'2-digit'}) : '—';
+  if (REHBER()) { const errs = DEPS.filter(d => DSYNC[d] && DSYNC[d].err); if (!CFG.key) { cls = 'warn'; t = '⚠ Buluda qoşulmayıb'; } else if (errs.length) { cls = errs.length === DEPS.length ? 'bad' : 'warn'; t = '⚠ ' + (DSYNC[errs[0]].err).slice(0, 60); } else { cls = 'ok'; t = `● Rəhbər · ☁ 3 şöbə · yeniləndi ${hm(lastSync)}`; } el.className = cls; el.textContent = t; el.onclick = () => go('set'); return; }
   if (CFG.mode === 'local') t = 'Yalnız bu kompüter';
   else if (syncErr) { cls = 'bad'; t = '⚠ ' + syncErr; }
   else if (!fhOk) { cls = 'warn'; t = '⚠ Ortaq fayla qoşulmaq üçün klikləyin'; }
@@ -860,24 +1026,111 @@ function setSync(){
   if (!fhOk && FH && CFG.mode !== 'local') el.onclick = regrant; else el.onclick = () => go('set');
 }
 function shareSettings(){
-  const where = CLOUD() ? '☁ Bulud (Google)' : esc(CFG.fileName);
   const st = CFG.mode === 'local' ? '<span class="tag mute">qoşulmayıb — məlumat yalnız bu kompüterdədir</span>'
-    : `<span class="tag ${syncErr ? 'bad' : connected() ? 'ok' : 'warn'}">${RO() ? 'Baxış rejimi' : 'Yazma rejimi'} · ${where}${syncErr ? ' · ' + esc(syncErr) : connected() ? '' : ' · icazə gözləyir'}</span>`;
-  return `<div class="panel"><b>Ortaq baza</b>
-    <p class="hint">Nəzarətçilərin kompüterləri <b>Yazma</b>, rəhbərin kompüteri <b>Baxış</b> rejimində eyni bazaya qoşulur. Hər dəyişiklik bir neçə saniyəyə göndərilir, digər kompüterlər avtomatik yenilənir. Eyni vaxtda yazılan məlumatlar itmir — birləşdirilir.</p>
-    <div class="form" style="max-width:680px"><label>Bu kompüterin adı</label><input value="${esc(CFG.device)}" placeholder="məs. Post-1, Asif, Fərid" onchange="setDevice(this.value)"><label>Vəziyyət</label><div>${st}</div></div>
-    ${CFG.mode !== 'local' ? `<div class="row" style="margin-top:10px">${!CLOUD() && !fhOk && FH ? '<button class="btn" onclick="regrant()">İcazəni təsdiqlə</button>' : ''}<button class="btn" onclick="syncNow()">İndi yenilə</button><button class="btn" onclick="shareOff()">Ayrıl</button></div>` : ''}</div>
-  <div class="panel"><b>☁ Bulud — internet üzərindən (tövsiyə olunur)</b>
-    <p class="hint">Məlumat AZZA-nın Google Drive-ında saxlanılır. Hər kompüterdə internet lazımdır; internet kəsiləndə panel işləməyə davam edir, bağlantı gələndə göndərir.</p>
-    <div class="form" style="max-width:680px"><label>Web app linki</label><input id="cUrl" value="${esc(CFG.url)}" placeholder="https://script.google.com/macros/s/.../exec"><label>Açar</label><input id="cKey" value="${esc(CFG.key)}" placeholder="skriptdəki KEY"></div>
-    <div class="row" style="margin-top:10px"><button class="btn" onclick="cloudConnect('write')">Buluda qoşul — Yazma (nəzarətçi)</button><button class="btn" onclick="cloudConnect('view')">Buluda qoşul — Baxış (rəhbər)</button></div>
-    <ol class="hint" style="font-size:13px;margin:8px 0 0 18px;padding:0">
-      <li>Birinci kompüter (ən dolğun məlumatı olan): adı yazın → link və açarı yazın → <b>Yazma</b>. Məlumatlar buluda yüklənir.</li>
-      <li>Digər nəzarətçi kompüterləri: adı yazın → eyni link və açar → <b>Yazma</b>.</li>
-      <li>Rəhbər: eyni link və açar → <b>Baxış</b>. Redaktə bağlanır, hər 30 saniyədən bir yenilənir.</li></ol></div>
-  <div class="panel"><b>Şəbəkə qovluğu — internetsiz (alternativ)</b>
-    <p class="hint">Fabrikdə hamının açıq olduğu şəbəkə qovluğu varsa (məs. <code>\\\\server\\AZZA_Panel</code>), internet olmadan da işləyir. Chrome və ya Edge lazımdır.</p>
-    <div class="row"><button class="btn" onclick="shareCreate()">Yeni ortaq fayl yarat</button><button class="btn" onclick="shareOpen('write')">Fayla qoşul — Yazma</button><button class="btn" onclick="shareOpen('view')">Fayla qoşul — Baxış</button></div></div>`;
+    : `<span class="tag ${syncErr ? 'bad' : connected() ? 'ok' : 'warn'}">${RO() ? 'Baxış rejimi' : 'Yazma rejimi'} · ${CLOUD() ? '☁ Bulud' : esc(CFG.fileName)}${syncErr ? ' · ' + esc(syncErr) : ''}</span>`;
+  return `<div class="panel"><b>☁ Bulud bazası — ${esc(R().name)}</b>
+    <p class="hint">Bu panelin məlumatı ayrıca bazada saxlanılır və rəhbərin panelində görünür. Hər dəyişiklik bir neçə saniyəyə göndərilir. İnternet kəsiləndə panel işləməyə davam edir, bağlantı gələndə göndərir.</p>
+    <div class="form" style="max-width:680px"><label>Bu kompüterin adı</label><input value="${esc(CFG.device)}" placeholder="məs. Asif, Post-1" onchange="setDevice(this.value)">
+      <label>Vəziyyət</label><div>${st}</div>
+      <label>Web app linki</label><input id="cUrl" value="${esc(CFG.url || CLOUD_URL)}">
+      <label>Açar</label><input id="cKey" value="${esc(CFG.key)}" placeholder="${esc(R().who)} üçün verilmiş açar"></div>
+    <div class="row" style="margin-top:10px">${CFG.mode === 'local' ? `<button class="btn p" onclick="cloudConnect('write')">Buluda qoşul</button>` : `<button class="btn" onclick="syncNow()">İndi yenilə</button><button class="btn" onclick="shareOff()">Ayrıl</button>`}</div></div>`;
+}
+
+/* ================= MÜHƏNDİS XİDMƏTİ (Yavər) ================= */
+const EQ_ST = ['İşləyir','Dayanıb','Ehtiyatda','Təmirdə'], PRIO = ['Təcili','Normal','Aşağı'], FST = ['Açıq','İcrada','Bağlandı'];
+const PER = {'Həftəlik':7, 'Aylıq':30, 'Rüblük':91, 'Yarımillik':182, 'İllik':365};
+const units = () => [...new Set([...(S.eq.units || []), ...S.eq.rows.map(r => r.unit), ...S.flt.rows.map(r => r.unit), ...S.pm.rows.map(r => r.unit)].filter(Boolean))];
+const people = () => [...new Set([...S.eq.rows.map(r => r.imza), ...S.flt.rows.map(r => r.who), ...S.pm.rows.map(r => r.who), ...S.pm.done.map(r => r.who)].filter(Boolean))];
+const EQF = () => [{k:'date',label:'Tarix',type:'date',req:true},{k:'vaxt',label:'Saat',type:'time'},{k:'unit',label:'Avadanlıq',type:'list',opts:units,req:true},{k:'status',label:'Vəziyyət',type:'select',opts:EQ_ST},
+  {k:'tGed',label:'Gediş temperaturu (°C)',type:'num'},{k:'tQay',label:'Qayıdış temperaturu (°C)',type:'num'},{k:'tezyiq',label:'Təzyiq (bar)',type:'num'},{k:'saat',label:'İş saatı sayğacı (moto-saat)',type:'num'},
+  {k:'qeyd',label:'Qeyd',type:'textarea'},{k:'imza',label:'Qeyd edən',type:'list',opts:people}];
+const FLTF = () => [{k:'date',label:'Aşkarlanma tarixi',type:'date',req:true},{k:'unit',label:'Avadanlıq',type:'list',opts:units,req:true},{k:'problem',label:'Nasazlığın təsviri',type:'textarea',req:true},
+  {k:'prio',label:'Prioritet',type:'select',opts:PRIO},{k:'status',label:'Status',type:'select',opts:FST},{k:'who',label:'İcraçı',type:'list',opts:people},
+  {k:'closed',label:'Bağlanma tarixi',type:'date'},{k:'fix',label:'Görülən iş',type:'textarea'},{k:'parts',label:'İstifadə olunan ehtiyat hissələr'},{k:'qeyd',label:'Qeyd'}];
+const PMF = () => [{k:'unit',label:'Avadanlıq',type:'list',opts:units,req:true},{k:'work',label:'Görüləcək iş',req:true},{k:'period',label:'Dövrilik',type:'select',opts:Object.keys(PER)},
+  {k:'last',label:'Son icra tarixi',type:'date'},{k:'who',label:'Məsul',type:'list',opts:people},{k:'qeyd',label:'Qeyd'}];
+function pmNext(r){ return r.last ? addDays(r.last, PER[r.period] || 30) : ''; }
+function pmState(r){ const td = todayISO(), n = pmNext(r); if (!n) return ['Gecikir', 'bad', 'heç icra edilməyib']; if (n < td) return ['Gecikir', 'bad', Math.round((dObj(td) - dObj(n)) / 864e5) + ' gün']; if (n <= addDays(td, 7)) return ['Bu həftə', 'warn', '']; return ['Plan üzrə', 'ok', '']; }
+function engStats(ym){
+  const rows = S.eq.rows.filter(r => inMonth(r.date, ym)), last = S.eq.rows.map(r => r.date).sort().pop();
+  const latest = {}; [...S.eq.rows].sort((a, b) => (a.date + (a.vaxt || '')).localeCompare(b.date + (b.vaxt || ''))).forEach(r => latest[r.unit] = r);
+  const stopped = Object.values(latest).filter(r => r.status && r.status !== 'İşləyir' && r.status !== 'Ehtiyatda');
+  const open = S.flt.rows.filter(r => r.status !== 'Bağlandı'), urgent = open.filter(r => r.prio === 'Təcili');
+  const pm = S.pm.rows.map(r => ({r, st:pmState(r)})), overdue = pm.filter(x => x.st[0] === 'Gecikir').map(x => x.r), week = pm.filter(x => x.st[0] === 'Bu həftə').map(x => x.r);
+  const flts = S.flt.rows.filter(r => inMonth(r.date, ym));
+  return {rows, last, latest, stopped, open, urgent, overdue, week, flts};
+}
+function addEq(){ const lastR = [...S.eq.rows].sort((a, b) => a.date.localeCompare(b.date)).pop() || {};
+  modal('Avadanlıq jurnalı — yeni qeyd', EQF(), {date: todayISO(), vaxt: new Date().toTimeString().slice(0, 5), status:'İşləyir', imza: lastR.imza || ''}, v => S.eq.rows.push({id:uid(), ...v})); }
+function addFlt(){ modal('Yeni nasazlıq', FLTF(), {date: todayISO(), prio:'Normal', status:'Açıq'}, v => S.flt.rows.push({id:uid(), ...v})); }
+function addPm(){ modal('Planlı iş — yeni', PMF(), {period:'Aylıq'}, v => S.pm.rows.push({id:uid(), ...v})); }
+function editUnits(){ modal('Avadanlıq siyahısı', [{k:'u',label:'Hər sətirdə bir avadanlıq',type:'textarea'}], {u:(S.eq.units || []).join('\n')}, v => S.eq.units = String(v.u || '').split('\n').map(x => x.trim()).filter(Boolean)); }
+function doPm(id){ const r = S.pm.rows.find(x => x.id === id); if (!r) return;
+  modal('İcra qeydi — ' + r.unit, [{k:'date',label:'İcra tarixi',type:'date',req:true},{k:'who',label:'İcra edən',type:'list',opts:people},{k:'qeyd',label:'Qeyd'}], {date: todayISO(), who: r.who || ''},
+    v => { r.last = v.date; S.pm.done.push({id:uid(), pm:r.id, unit:r.unit, work:r.work, ...v}); }); }
+function rEq(){
+  const e = engStats(M), f = sub.eqU || 'Hamısı', list = ['Hamısı', ...units()];
+  const rows = e.rows.filter(r => f === 'Hamısı' || r.unit === f).sort((a, b) => (b.date + (b.vaxt || '')).localeCompare(a.date + (a.vaxt || '')));
+  let h = `<h2>Avadanlıq jurnalı</h2><p class="sub">${monthName(M)} — qazanxana, nasosxana, istilik məntəqəsi, çiller, AHU göstəriciləri</p>` + cardsHtml([
+    {k:'Bu ay qeyd', v:e.rows.length, s:'son qeyd ' + (e.last ? dShow(e.last) : '—')},
+    {k:'Avadanlıq', v:units().length, s:'siyahıda'},
+    {k:'Dayanan / təmirdə', v:e.stopped.length, s:e.stopped.map(r => r.unit).join(', ') || 'hamısı işləyir', color:e.stopped.length ? 'var(--warn)' : ''}]);
+  h += `<div class="row noprint"><button class="btn p" onclick="addEq()">+ Yeni qeyd</button><button class="btn" onclick="editUnits()">Avadanlıq siyahısı</button><button class="btn" onclick="exportEng()">Excel-ə ixrac</button><button class="btn" onclick="window.print()">Çap et</button>
+    <select onchange="sub.eqU=this.value;render()">${list.map(x => `<option ${x === f ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
+  h += `<div class="panel"><b>Hər avadanlığın son vəziyyəti</b>` + table([{k:'unit',label:'Avadanlıq'},{label:'Vəziyyət',html:1,f:r => `<span class="tag ${r.status === 'İşləyir' ? 'ok' : r.status === 'Ehtiyatda' ? 'mute' : 'bad'}">${esc(r.status || '—')}</span>`},
+    {label:'Son qeyd',f:r => dShow(r.date) + ' ' + (r.vaxt || '')},{label:'Gediş °C',n:1,f:r => fmt(num(r.tGed), 1)},{label:'Qayıdış °C',n:1,f:r => fmt(num(r.tQay), 1)},{label:'Təzyiq bar',n:1,f:r => fmt(num(r.tezyiq), 2)},{k:'imza',label:'Qeyd edən'}],
+    Object.values(e.latest).sort((a, b) => String(a.unit).localeCompare(String(b.unit)))) + `</div>`;
+  h += table([{label:'Tarix',f:r => dShow(r.date)},{k:'vaxt',label:'Saat'},{k:'unit',label:'Avadanlıq'},{k:'status',label:'Vəziyyət'},{label:'Gediş °C',n:1,f:r => fmt(num(r.tGed), 1)},{label:'Qayıdış °C',n:1,f:r => fmt(num(r.tQay), 1)},
+    {label:'Təzyiq bar',n:1,f:r => fmt(num(r.tezyiq), 2)},{label:'Moto-saat',n:1,f:r => fmt(num(r.saat))},{k:'qeyd',label:'Qeyd'},{k:'imza',label:'Qeyd edən'}],
+    rows, r => modal('Avadanlıq jurnalı', EQF(), r, v => Object.assign(r, v), () => S.eq.rows = S.eq.rows.filter(x => x !== r)));
+  $('#main').innerHTML = h;
+}
+function rFlt(){
+  const e = engStats(M), tab = sub.flt || 'open', td = todayISO();
+  const closedM = S.flt.rows.filter(r => r.status === 'Bağlandı' && inMonth(r.closed || r.date, M));
+  const dur = closedM.filter(r => r.closed).map(r => (dObj(r.closed) - dObj(r.date)) / 864e5);
+  const list = (tab === 'open' ? e.open : S.flt.rows.filter(r => inMonth(r.date, M) || (r.closed && inMonth(r.closed, M)))).slice().sort((a, b) => (PRIO.indexOf(a.prio) - PRIO.indexOf(b.prio)) || b.date.localeCompare(a.date));
+  let h = `<h2>Nasazlıq və təmir</h2><p class="sub">Nə xarab olub, nə vaxt düzəlib, kim edib</p>` + cardsHtml([
+    {k:'Açıq nasazlıq', v:e.open.length, s:'icrada: ' + e.open.filter(r => r.status === 'İcrada').length},
+    {k:'Təcili açıq', v:e.urgent.length, s:'dərhal həll olunmalı', color:e.urgent.length ? 'var(--bad)' : ''},
+    {k:'Bu ay bağlanıb', v:closedM.length, s:'orta müddət ' + (dur.length ? fmt(dur.reduce((a, b) => a + b, 0) / dur.length, 1) + ' gün' : '—')},
+    {k:'Bu ay yeni', v:e.flts.length, s:monthName(M)}]);
+  h += `<div class="tabs"><button class="${tab === 'open' ? 'on' : ''}" onclick="sub.flt='open';render()">Açıq (${e.open.length})</button><button class="${tab === 'all' ? 'on' : ''}" onclick="sub.flt='all';render()">${monthName(M)} — hamısı</button></div>
+    <div class="row noprint"><button class="btn p" onclick="addFlt()">+ Yeni nasazlıq</button><button class="btn" onclick="exportEng()">Excel-ə ixrac</button><button class="btn" onclick="window.print()">Çap et</button></div>`;
+  h += table([{label:'Tarix',f:r => dShow(r.date)},{label:'Gün',n:1,f:r => r.status === 'Bağlandı' ? '' : Math.round((dObj(td) - dObj(r.date)) / 864e5)},{k:'unit',label:'Avadanlıq'},{k:'problem',label:'Nasazlıq'},
+    {label:'Prioritet',html:1,f:r => `<span class="tag ${r.prio === 'Təcili' ? 'bad' : r.prio === 'Aşağı' ? 'mute' : 'warn'}">${esc(r.prio || '—')}</span>`},
+    {label:'Status',html:1,f:r => `<span class="tag ${r.status === 'Bağlandı' ? 'ok' : r.status === 'İcrada' ? 'warn' : 'bad'}">${esc(r.status || '—')}</span>`},
+    {k:'who',label:'İcraçı'},{label:'Bağlanıb',f:r => dShow(r.closed)},{k:'fix',label:'Görülən iş'},{k:'parts',label:'Ehtiyat hissə'}],
+    list, r => modal('Nasazlıq', FLTF(), r, v => { if (v.status === 'Bağlandı' && !v.closed) v.closed = todayISO(); Object.assign(r, v); }, () => S.flt.rows = S.flt.rows.filter(x => x !== r)));
+  $('#main').innerHTML = h;
+}
+function rPm(){
+  const e = engStats(M), rows = S.pm.rows.map(r => ({...r, _r:r, _n:pmNext(r), _s:pmState(r)})).sort((a, b) => (a._n || '0').localeCompare(b._n || '0'));
+  const done = S.pm.done.filter(r => inMonth(r.date, M)).sort((a, b) => b.date.localeCompare(a.date));
+  let h = `<h2>Planlı texniki xidmət</h2><p class="sub">Profilaktika qrafiki və icrası — növbəti tarix avtomatik hesablanır</p>` + cardsHtml([
+    {k:'Gecikən', v:e.overdue.length, s:'vaxtı keçib', color:e.overdue.length ? 'var(--bad)' : ''},
+    {k:'Bu həftə', v:e.week.length, s:'7 gün ərzində'},
+    {k:'Cəmi plan', v:S.pm.rows.length, s:'iş'},
+    {k:'Bu ay icra', v:done.length, s:monthName(M)}]);
+  h += `<div class="row noprint"><button class="btn p" onclick="addPm()">+ Planlı iş</button><button class="btn" onclick="exportEng()">Excel-ə ixrac</button><button class="btn" onclick="window.print()">Çap et</button></div>`;
+  h += table([{k:'unit',label:'Avadanlıq'},{k:'work',label:'Görüləcək iş'},{k:'period',label:'Dövrilik'},{label:'Son icra',f:r => dShow(r.last) || '—'},{label:'Növbəti',f:r => dShow(r._n) || 'indi'},
+    {label:'Vəziyyət',html:1,f:r => `<span class="tag ${r._s[1]}">${r._s[0]}</span> <span class="muted">${r._s[2]}</span>`},{k:'who',label:'Məsul'},
+    {label:'',html:1,f:r => RO() ? '' : `<button class="btn sm" onclick="event.stopPropagation();doPm('${r.id}')">✓ İcra edildi</button>`}],
+    rows, r => modal('Planlı iş', PMF(), r._r, v => Object.assign(r._r, v), () => S.pm.rows = S.pm.rows.filter(x => x !== r._r)));
+  h += `<h3>${monthName(M)} — icra olunan işlər</h3>` + table([{label:'Tarix',f:r => dShow(r.date)},{k:'unit',label:'Avadanlıq'},{k:'work',label:'İş'},{k:'who',label:'İcra edən'},{k:'qeyd',label:'Qeyd'}],
+    done, r => modal('İcra qeydi', [{k:'date',label:'Tarix',type:'date',req:true},{k:'who',label:'İcra edən'},{k:'qeyd',label:'Qeyd'}], r, v => Object.assign(r, v), () => S.pm.done = S.pm.done.filter(x => x !== r)));
+  $('#main').innerHTML = h;
+}
+function exportEng(){
+  const e = engStats(M);
+  xlsx(`Muhendis_xidmeti_${M}.xlsx`, [
+    {name:'Avadanlıq jurnalı', widths:[12,8,20,12,10,10,10,11,30,16], rows:[[`AVADANLIQ JURNALI — ${monthName(M)}`],['Tarix','Saat','Avadanlıq','Vəziyyət','Gediş °C','Qayıdış °C','Təzyiq bar','Moto-saat','Qeyd','Qeyd edən'],
+      ...e.rows.sort((a, b) => (a.date + (a.vaxt || '')).localeCompare(b.date + (b.vaxt || ''))).map(r => [dShow(r.date), r.vaxt, r.unit, r.status, num(r.tGed), num(r.tQay), num(r.tezyiq), num(r.saat), r.qeyd, r.imza])]},
+    {name:'Nasazlıqlar', widths:[12,20,36,10,10,16,12,30,20], rows:[['Tarix','Avadanlıq','Nasazlıq','Prioritet','Status','İcraçı','Bağlanıb','Görülən iş','Ehtiyat hissə'],
+      ...S.flt.rows.filter(r => r.status !== 'Bağlandı' || inMonth(r.date, M) || inMonth(r.closed || '', M)).map(r => [dShow(r.date), r.unit, r.problem, r.prio, r.status, r.who, dShow(r.closed), r.fix, r.parts])]},
+    {name:'Planlı xidmət', widths:[20,34,12,12,12,12,16], rows:[['Avadanlıq','İş','Dövrilik','Son icra','Növbəti','Vəziyyət','Məsul'],
+      ...S.pm.rows.map(r => [r.unit, r.work, r.period, dShow(r.last), dShow(pmNext(r)), pmState(r)[0], r.who])]}]);
 }
 
 /* ================= DƏYİŞİKLİK JURNALI ================= */
@@ -899,8 +1152,11 @@ function rLog(){
 }
 
 /* ---------- boot ---------- */
-load(); base = idx(S);
-(() => { const t = todayISO().slice(0,7); M = S.shifts.months[t] || S.water.rows.some(r=>inMonth(r.date,t)) ? t : '2026-11'; })();
+if (!CFG.role) { S = seedState('asif'); view = 'role'; }
+else if (REHBER()) { DEPS.forEach(d => { try { const o = localStorage.getItem(LSK(d)); DBS[d] = o ? ensure(JSON.parse(o)) : seedState(d); if (o) DREV[d] = DBS[d]._rev; } catch(e) { DBS[d] = seedState(d); } }); DEP = 'asif'; S = DBS[DEP]; view = 'all'; }
+else load();
+base = idx(S);
+(() => { const t = todayISO().slice(0,7); M = t; })();
 $('#month').value = M;
 autoConnect();
 $('#month').onchange = e => { if (e.target.value) { M = e.target.value; render(); } };
