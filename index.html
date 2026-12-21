@@ -170,6 +170,16 @@ const daysIn = ym => { const [y,m] = ym.split('-').map(Number); return new Date(
 const monthName = ym => { const [y,m] = ym.split('-').map(Number); return `${MONTHS[m-1]} ${y}`; };
 const inMonth = (s, ym) => s && s.slice(0, 7) === ym;
 const uid = () => Math.random().toString(36).slice(2, 10);
+/* brauzerin confirm() pəncərəsi bəzi brauzerlərdə (məs. tətbiq daxili brauzer) bloklanır — öz təsdiq pəncərəmiz */
+function note(msg){ if (window.__autoAsk) { (window.__notes = window.__notes || []).push(String(msg)); return; }
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.style.zIndex = 70;
+  bg.innerHTML = `<div class="modal" style="max-width:440px;height:auto"><p style="margin:4px 0 16px;font-size:15px;white-space:pre-line">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn p">OK</button></div></div>`;
+  bg.onclick = e => { if (e.target === bg || e.target.closest('button')) bg.remove(); }; document.body.appendChild(bg); bg.querySelector('button').focus(); }
+function ask(msg, yes = 'Bəli', danger = true){ if (window.__autoAsk) return Promise.resolve(true); return new Promise(res => {
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.style.zIndex = 70;
+  bg.innerHTML = `<div class="modal" style="max-width:420px;height:auto"><p style="margin:4px 0 16px;font-size:15px;white-space:pre-line">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-r="0">Ləğv et</button><button class="btn ${danger ? 'd' : 'p'}" data-r="1">${esc(yes)}</button></div></div>`;
+  bg.onclick = e => { const b = e.target.closest('[data-r]'); if (e.target === bg || b) { bg.remove(); res(!!(b && b.dataset.r === '1')); } };
+  document.body.appendChild(bg); bg.querySelector('[data-r="1"]').focus(); }); }
 const sum = (a, f) => a.reduce((t, x) => t + (num(f(x)) || 0), 0);
 function toast(msg){ const t = document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
 
@@ -274,16 +284,16 @@ function modal(title, fields, data, onSave, onDelete){
     box.querySelector('input').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; box.dataset.busy = '1';
       for (const [i, f] of files.entries()) { st.textContent = `Yüklənir ${i + 1}/${files.length}...`; try { v[k].push(await photoUpload(f)); draw(); st.textContent = ''; } catch(x) { st.textContent = '⚠ ' + netMsg(x); } }
       box.dataset.busy = ''; };
-    box.addEventListener('click', e => { if (e.target.dataset.rm != null) { if (confirm('Şəkil qeyddən çıxarılsın?')) { v[k].splice(+e.target.dataset.rm, 1); draw(); } } else if (e.target.dataset.pid) openPhoto(e.target.dataset.pid); }); });
+    box.addEventListener('click', e => { if (e.target.dataset.rm != null) { const i = +e.target.dataset.rm; ask('Şəkil qeyddən çıxarılsın?', 'Çıxar').then(ok => { if (ok) { v[k].splice(i, 1); draw(); } }); } else if (e.target.dataset.pid) openPhoto(e.target.dataset.pid); }); });
   const read = () => { bg.querySelectorAll('[data-k]').forEach(el => { const f = fields.find(x => x.k === el.dataset.k); v[f.k] = f.type === 'num' ? num(el.value) : el.value; }); };
   const recalc = () => { read(); bg.querySelectorAll('[data-calc]').forEach(el => { const f = fields.find(x => x.k === el.dataset.calc); el.textContent = f.calc(v) ?? '—'; }); };
   bg.addEventListener('input', recalc); recalc();
   bg.addEventListener('click', e => {
     const a = e.target.dataset.a;
     if (e.target === bg || a === 'x') bg.remove();
-    if (a === 'ok' && bg.querySelector('[data-busy="1"]')) { alert('Şəkil hələ yüklənir — bir neçə saniyə gözləyin'); return; }
-    if (a === 'ok') { read(); const req = fields.filter(f => f.req && (v[f.k] === '' || v[f.k] == null)); if (req.length) { alert('Doldurun: ' + req.map(f=>f.label).join(', ')); return; } onSave(v); bg.remove(); save(); render(); }
-    if (a === 'del' && confirm('Bu qeyd silinsin?')) { onDelete(); bg.remove(); save(); render(); }
+    if (a === 'ok' && bg.querySelector('[data-busy="1"]')) { toast('Şəkil hələ yüklənir — bir neçə saniyə gözləyin'); return; }
+    if (a === 'ok') { read(); const req = fields.filter(f => f.req && (v[f.k] === '' || v[f.k] == null)); if (req.length) { toast('Doldurun: ' + req.map(f=>f.label).join(', ')); req.forEach(f => { const el = bg.querySelector(`[data-k="${f.k}"]`); if (el) el.style.borderColor = 'var(--bad)'; }); return; } onSave(v); bg.remove(); save(); render(); }
+    if (a === 'del') ask('Bu qeyd silinsin?', 'Sil').then(ok => { if (ok) { onDelete(); bg.remove(); save(); render(); } });
   });
   const first = bg.querySelector('[data-k]'); if (first) first.focus();
 }
@@ -400,7 +410,7 @@ function addGroup(){ modal('Yeni qrup', [{k:'name',label:'Qrupun adı',req:true}
 function parseCodes(s){ const o = {}; String(s).split(',').forEach(p => { const [c, h] = p.split('=').map(x => x && x.trim()); if (c) o[c] = num(h) || 0; }); return o; }
 function editCodes(){ const g = curGroup(); modal('İş kodları — ' + g.name, [{k:'codes',label:'Kod=saat (vergüllə)',type:'textarea'}], {codes:Object.entries(g.codes).map(([c,h])=>`${c}=${h}`).join(', ')}, v => g.codes = parseCodes(v.codes)); }
 function renameGroup(){ const g = curGroup(); modal('Qrupun adı', [{k:'name',label:'Ad',req:true}], {name:g.name}, v => g.name = v.name); }
-function delGroup(){ const md = monthData(M), g = curGroup(); if (confirm(`"${g.name}" qrupu ${monthName(M)} üçün silinsin?`)) { md.groups.splice(sub.shiftGroup,1); sub.shiftGroup = 0; save(); render(); } }
+async function delGroup(){ const md = monthData(M), g = curGroup(); if (await ask(`"${g.name}" qrupu ${monthName(M)} üçün silinsin?`, 'Sil')) { md.groups.splice(sub.shiftGroup,1); sub.shiftGroup = 0; save(); render(); } }
 function rotateDlg(){ const g = curGroup();
   modal('Rotasiya ilə doldur — ' + g.name, [
     {k:'who',label:'Kimə',type:'select',opts:['Bütün qrupa (pilləli)', ...g.emps.map(e=>e.name)]},
@@ -473,7 +483,7 @@ function rWater(){
 function addWater(){
   const last = waterRows().pop(); const nd = last ? addDays(last.date, 1) : `${M}-01`;
   modal('Yeni göstərici', WF, {date: nd > todayISO() ? todayISO() : nd, time:'08:00'}, v => {
-    if (last && v.reading < last.reading && !confirm(`Göstərici əvvəlkindən (${fmt(last.reading)}) azdır. Yenə də saxlanılsın?`)) return;
+    if (last && v.reading < last.reading) { ask(`Göstərici əvvəlkindən (${fmt(last.reading)}) azdır. Yenə də saxlanılsın?`, 'Saxla', false).then(ok => { if (ok) { S.water.rows.push({id:uid(), ...v}); save(); render(); } }); return; }
     S.water.rows.push({id:uid(), ...v}); });
 }
 function setMeter(){ modal('Sayğac', [{k:'meter',label:'Sayğac №'},{k:'startReading',label:'İlk başlanğıc göstərici',type:'num'}], S.water, v => Object.assign(S.water, v)); }
@@ -625,13 +635,13 @@ function rVac(){
 }
 function rVacKeep(){ const el = document.activeElement, pos = el.selectionStart; render(); const s = document.querySelector('input[type=search]'); if (s) { s.focus(); s.setSelectionRange(pos,pos); } }
 function addVac(){ modal('Yeni məzuniyyət', VF(), {start: todayISO(), year:'26-27 il'}, v => { const b = balances().find(x=>x.name===v.name);
-  if (b && v.start > S.vacation.openingDate && b.bal - v.days < 0 && !confirm(`${v.name}: qalıq ${fmt(b.bal)} gündür, ${v.days} gün yazılır. Mənfi qalıq olacaq. Davam edilsin?`)) return;
+  if (b && v.start > S.vacation.openingDate && b.bal - v.days < 0) { ask(`${v.name}: qalıq ${fmt(b.bal)} gündür, ${v.days} gün yazılır. Mənfi qalıq olacaq. Davam edilsin?`, 'Davam et', false).then(ok => { if (ok) { S.vacation.records.push({id:uid(), ...v}); save(); render(); } }); return; }
   S.vacation.records.push({id:uid(), ...v}); }); }
 function addBG(){ modal('BG iş günü', [{k:'name',label:'İşçi',type:'list',opts:()=>[...new Set([...S.vacation.bgWork.map(x=>x.name), ...S.vacation.employees.map(e=>e.name)])],req:true},{k:'group',label:'Qrup',type:'list',opts:()=>[...new Set(S.vacation.bgWork.map(x=>x.group))]},{k:'date',label:'Tarix',type:'date',req:true}], {}, v => S.vacation.bgWork.push({id:uid(), ...v})); }
-function bgFromShifts(){
-  const md = S.shifts.months[M], hol = S.holidays.filter(x => inMonth(x.date, M)); if (!md || !hol.length) { alert('Bu ay üçün qrafik və ya bayram günü yoxdur'); return; }
+async function bgFromShifts(){
+  const md = S.shifts.months[M], hol = S.holidays.filter(x => inMonth(x.date, M)); if (!md || !hol.length) { toast('Bu ay üçün qrafik və ya bayram günü yoxdur'); return; }
   const add = []; md.groups.forEach(g => g.emps.forEach(e => hol.forEach(hd => { const c = e.codes[+hd.date.slice(8)-1]; if ((c in g.codes && +g.codes[c] > 0) || c === 'BG') add.push({name:e.name, group:g.name, date:hd.date}); })));
-  if (!confirm(`${monthName(M)} üçün BG siyahısı növbə qrafikinə görə yenidən qurulsun? (${add.length} qeyd)`)) return;
+  if (!await ask(`${monthName(M)} üçün BG siyahısı növbə qrafikinə görə yenidən qurulsun? (${add.length} qeyd)`, 'Yenidən qur', false)) return;
   S.vacation.bgWork = S.vacation.bgWork.filter(x => !inMonth(x.date, M)).concat(add.map(x => ({id:uid(), ...x}))); save(); render();
 }
 function setOpening(){ modal('Açılış qalığının tarixi', [{k:'openingDate',label:'Tarix',type:'date'}], S.vacation, v => S.vacation.openingDate = v.openingDate); }
@@ -777,7 +787,7 @@ function rSet(){
     <div class="row"><button class="btn p" onclick="backup()">Ehtiyat nüsxəni endir (.json)</button><button class="btn" onclick="$('#fileIn').click()">Ehtiyat nüsxədən bərpa et</button><button class="btn" onclick="exportAll()">Bu ayın hamısını Excel-ə ixrac</button></div>
     <p class="hint">Hazırki həcm: ${fmt(size/1024)} KB · Yadda saxlama: ${saveOk?'<span class="tag ok">işləyir</span>':'<span class="tag bad">işləmir</span>'}</p></div>
   <div class="panel"><b>Boş vəziyyətə qayıt</b><p class="hint">Bu kompüterdəki bütün məlumatları silir (bulud dəyişmir, əgər qoşulmayıbsınızsa).</p>
-    <button class="btn d" onclick="if(confirm('Bütün dəyişikliklər silinsin və ilkin məlumatlar bərpa olunsun?')){S=seedState();base=null;save();render();toast('İlkin məlumatlar bərpa olundu')}">Sıfırla</button></div>
+    <button class="btn d" onclick="ask('Bütün dəyişikliklər silinsin və ilkin məlumatlar bərpa olunsun?','Sıfırla').then(ok=>{if(ok){S=seedState();base=null;save();render();toast('İlkin məlumatlar bərpa olundu')}})">Sıfırla</button></div>
   <div class="panel"><b>Necə işləyir</b><ul class="hint" style="font-size:13px">
     <li>Yuxarıdakı <b>Ay</b> seçimi bütün bölmələrə təsir edir.</li>
     <li>Cədvəldə sətrə klik edin — redaktə/silmə pəncərəsi açılır.</li>
@@ -788,8 +798,8 @@ function dl(name, blob){ const a = document.createElement('a'); a.href = URL.cre
 function backup(){ dl(`AZZA_panel_ehtiyat_${todayISO()}.json`, new Blob([JSON.stringify(S, null, 1)], {type:'application/json'})); toast('Ehtiyat nüsxə endirildi'); }
 $('#fileIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader();
   r.onload = () => { try { const d = JSON.parse(r.result);
-    if (d.boxes && d.waste && !d.shifts) { if (!R().views.includes('box')) return alert('Bu fayl köhnə "Boks yuma və tullantı jurnalı"dır — onu Klininq panelində idxal edin'); const n = importOld(d); save(); render(); alert(`Köhnə jurnaldan əlavə edildi: boks ${n.box} gün, vaxtı bitmiş ${n.vaxti}, təkrar emal ${n.emal}, plastik ${n.plastik} qeyd. Təkrarlanan qeydlər ötürüldü.`); return; }
-    if (!d.shifts || !d.water || !d.vacation) throw 0; if (!confirm('Hazırki məlumatlar ehtiyat nüsxə ilə əvəz olunsun?')) return; S = d; base = null; save(); render(); toast('Bərpa olundu'); } catch(x) { alert('Fayl tanınmadı'); } };
+    if (d.boxes && d.waste && !d.shifts) { if (!R().views.includes('box')) return note('Bu fayl köhnə "Boks yuma və tullantı jurnalı"dır — onu Klininq panelində idxal edin'); const n = importOld(d); save(); render(); note(`Köhnə jurnaldan əlavə edildi: boks ${n.box} gün, vaxtı bitmiş ${n.vaxti}, təkrar emal ${n.emal}, plastik ${n.plastik} qeyd. Təkrarlanan qeydlər ötürüldü.`); return; }
+    if (!d.shifts || !d.water || !d.vacation) throw 0; ask('Hazırki məlumatlar ehtiyat nüsxə ilə əvəz olunsun?', 'Əvəz et').then(ok => { if (!ok) return; S = d; base = null; save(); render(); toast('Bərpa olundu'); }); } catch(x) { note('Fayl tanınmadı'); } };
   r.readAsText(f); e.target.value = ''; };
 /* --- köhnə "Boks yuma və tullantı jurnalı" (AZZA_Boks_Tullanti_Jurnali.html) idxalı --- */
 function importOld(d){
@@ -879,9 +889,9 @@ function setRole(r){
   CFG = {...CFG, role:r, mode:'local', backend:'cloud', url:CLOUD_URL, key:'', dirty:false, device: CFG.device || (ROLES[r] ? ROLES[r].who : 'Fərid')};
   saveCfg(); location.reload();
 }
-function changeRole(){
-  if (!REHBER() && dirty && !confirm('Bu paneldə hələ buluda göndərilməmiş dəyişikliklər var. Yenə də dəyişilsin?')) return;
-  if (!confirm('Panelin növü dəyişilsin? Bu kompüterdəki məlumat silinmir, yenidən bu panelə qayıda bilərsiniz.')) return;
+async function changeRole(){
+  if (!REHBER() && dirty && !(await ask('Bu paneldə hələ buluda göndərilməmiş dəyişikliklər var. Yenə də dəyişilsin?', 'Dəyiş'))) return;
+  if (!(await ask('Panelin növü dəyişilsin? Bu kompüterdəki məlumat silinmir, yenidən bu panelə qayıda bilərsiniz.', 'Dəyiş', false))) return;
   CFG.role = ''; CFG.mode = 'local'; CFG.key = ''; saveCfg(); location.reload();
 }
 function rRole(){
@@ -927,11 +937,11 @@ async function rehberSync(){
 }
 async function rehberConnect(){
   const url = ($('#cUrl') || {}).value?.trim() || CLOUD_URL, key = ($('#cKey') || {}).value?.trim();
-  if (!key) return alert('Rəhbər açarını yazın');
+  if (!key) return note('Rəhbər açarını yazın');
   const old = {...CFG}; CFG.url = url; CFG.key = key;
   let w = true;
   try { for (const d of DEPS) { const m = await rehberGet(d, true); if (!m.write) w = false; } }
-  catch(e) { Object.assign(CFG, old); return alert('Qoşulmaq alınmadı: ' + netMsg(e)); }
+  catch(e) { Object.assign(CFG, old); return note('Qoşulmaq alınmadı: ' + netMsg(e)); }
   CFG.admin = w; CFG.mode = 'view'; CFG.backend = 'cloud'; saveCfg(); DREV = {}; startPoll(); toast(`Buluda qoşuldu — ${DEPS.length} şöbə yüklənir` + (w ? ' · tam icazə (redaktə açıqdır)' : ' · yalnız baxış')); await rehberSync(); render();
 }
 function rehberSettings(){
@@ -1084,55 +1094,55 @@ async function regrant(){
 }
 const PICK = {types:[{description:'AZZA panel məlumatı', accept:{'application/json':['.json']}}]};
 async function shareCreate(){
-  if (!FS_OK) return alert('Chrome və ya Edge brauzerində açın');
-  if (!CFG.device) return alert('Əvvəlcə "Bu kompüterin adı" xanasını doldurun');
-  if (!confirm('Ortaq qovluqda YENİ fayl yaradılacaq və bu kompüterdəki bütün məlumatlar ora yazılacaq. Bunu yalnız bir dəfə, birinci kompüterdə edin. Davam edilsin?')) return;
+  if (!FS_OK) return note('Chrome və ya Edge brauzerində açın');
+  if (!CFG.device) return note('Əvvəlcə "Bu kompüterin adı" xanasını doldurun');
+  if (!await ask('Ortaq qovluqda YENİ fayl yaradılacaq və bu kompüterdəki bütün məlumatlar ora yazılacaq. Bunu yalnız bir dəfə, birinci kompüterdə edin. Davam edilsin?')) return;
   try {
     const h = await showSaveFilePicker({suggestedName:'AZZA_panel_ortaq.json', ...PICK});
     FH = h; fhOk = true; CFG.mode = 'write'; CFG.backend = 'file'; CFG.fileName = h.name; saveCfg(); await idbSet(h);
     fixIds(); base = idx(S); await writeRemote(); cacheLocal(); lastSync = Date.now(); syncErr = ''; startPoll(); toast('Ortaq fayl yaradıldı'); render();
-  } catch(e) { if (e.name !== 'AbortError') alert('Alınmadı: ' + e.message); }
+  } catch(e) { if (e.name !== 'AbortError') note('Alınmadı: ' + e.message); }
 }
 async function shareOpen(mode){
-  if (!FS_OK) return alert('Chrome və ya Edge brauzerində açın');
-  if (mode === 'write' && !CFG.device) return alert('Əvvəlcə "Bu kompüterin adı" xanasını doldurun');
+  if (!FS_OK) return note('Chrome və ya Edge brauzerində açın');
+  if (mode === 'write' && !CFG.device) return note('Əvvəlcə "Bu kompüterin adı" xanasını doldurun');
   try {
     const [h] = await showOpenFilePicker(PICK);
-    if ((await h.requestPermission({mode: mode === 'write' ? 'readwrite' : 'read'})) !== 'granted') return alert('İcazə verilmədi');
+    if ((await h.requestPermission({mode: mode === 'write' ? 'readwrite' : 'read'})) !== 'granted') return note('İcazə verilmədi');
     FH = h; fhOk = true; lastRev = null; lastMod = 0;
     const r = await readRemote();
     if (r && !r.empty) {
-      if (mode === 'write' && !confirm('Bu kompüterdəki məlumatlar ortaq fayldakı məlumatlarla ƏVƏZ olunacaq (ortaq fayl əsas sayılır). Davam edilsin?')) { FH = null; fhOk = false; return; }
+      if (mode === 'write' && !await ask('Bu kompüterdəki məlumatlar ortaq fayldakı məlumatlarla ƏVƏZ olunacaq (ortaq fayl əsas sayılır). Davam edilsin?')) { FH = null; fhOk = false; return; }
       S = r; fixIds(); base = idx(S); lastRev = r._rev; dirty = false; CFG.dirty = false;
     } else if (mode === 'write') { fixIds(); base = idx(S); dirty = true; }
     CFG.mode = mode; CFG.backend = 'file'; CFG.fileName = h.name; saveCfg(); await idbSet(h);
     if (mode === 'write' && dirty) await writeRemote();
     cacheLocal(); lastSync = Date.now(); syncErr = ''; startPoll(); toast(mode === 'view' ? 'Baxış rejimi qoşuldu' : 'Ortaq fayla qoşuldu'); render();
-  } catch(e) { if (e.name !== 'AbortError') alert('Alınmadı: ' + e.message); }
+  } catch(e) { if (e.name !== 'AbortError') note('Alınmadı: ' + e.message); }
 }
 async function cloudConnect(mode){
   const url = ($('#cUrl') || {}).value?.trim(), key = ($('#cKey') || {}).value?.trim();
-  if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url || '')) return alert('Web app linkini düzgün yazın (https://script.google.com/macros/s/.../exec)');
-  if (!key) return alert('Açarı yazın');
-  if (mode === 'write' && !CFG.device) return alert('Əvvəlcə "Bu kompüterin adı" xanasını doldurun');
+  if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url || '')) return note('Web app linkini düzgün yazın (https://script.google.com/macros/s/.../exec)');
+  if (!key) return note('Açarı yazın');
+  if (mode === 'write' && !CFG.device) return note('Əvvəlcə "Bu kompüterin adı" xanasını doldurun');
   const old = {...CFG}; CFG.url = url; CFG.key = key; CFG.backend = 'cloud';
   try {
     lastRev = null; const r = await readRemote();
     if (r && !r.empty) {
-      if (mode === 'write' && !confirm('Buludda artıq məlumat var. Bu kompüterdəki məlumatlar buluddakı ilə ƏVƏZ olunacaq. Davam edilsin?')) { Object.assign(CFG, old); return; }
+      if (mode === 'write' && !await ask('Buludda artıq məlumat var. Bu kompüterdəki məlumatlar buluddakı ilə ƏVƏZ olunacaq. Davam edilsin?')) { Object.assign(CFG, old); return; }
       S = r; fixIds(); base = idx(S); lastRev = r._rev; dirty = false; CFG.dirty = false;
     } else {
-      if (mode === 'view') { Object.assign(CFG, old); return alert('Bulud hələ boşdur. Əvvəlcə nəzarətçi kompüterlərindən biri "Yazma" ilə qoşulmalıdır.'); }
-      if (!confirm('Bulud boşdur. Bu kompüterdəki bütün məlumatlar buluda yüklənəcək (bunu yalnız birinci kompüterdə edin).' + (CFG.role === 'asif' ? '\n\nDİQQƏT: köhnə panel faylında məlumat varsa, əvvəlcə həmin köhnə faylı buluda qoşun və ya oradan ehtiyat nüsxəni bura bərpa edin.' : '') + '\n\nDavam edilsin?')) { Object.assign(CFG, old); return; }
+      if (mode === 'view') { Object.assign(CFG, old); return note('Bulud hələ boşdur. Əvvəlcə nəzarətçi kompüterlərindən biri "Yazma" ilə qoşulmalıdır.'); }
+      if (!await ask('Bulud boşdur. Bu kompüterdəki bütün məlumatlar buluda yüklənəcək (bunu yalnız birinci kompüterdə edin).' + (CFG.role === 'asif' ? '\n\nDİQQƏT: köhnə panel faylında məlumat varsa, əvvəlcə həmin köhnə faylı buluda qoşun və ya oradan ehtiyat nüsxəni bura bərpa edin.' : '') + '\n\nDavam edilsin?')) { Object.assign(CFG, old); return; }
       fixIds(); base = idx(S); dirty = true;
     }
     CFG.mode = mode; FH = null; fhOk = true; saveCfg(); await idbSet(null);
     if (mode === 'write' && dirty) await writeRemote();
     cacheLocal(); lastSync = Date.now(); syncErr = ''; startPoll(); toast(mode === 'view' ? 'Buluda baxış rejimində qoşuldu' : 'Buluda qoşuldu'); render();
-  } catch(e) { Object.assign(CFG, old); saveCfg(); alert('Qoşulmaq alınmadı: ' + netMsg(e)); }
+  } catch(e) { Object.assign(CFG, old); saveCfg(); note('Qoşulmaq alınmadı: ' + netMsg(e)); }
 }
 async function shareOff(){
-  if (!confirm('Ortaq bazadan ayrılsın? Məlumatlar bu kompüterdə qalacaq, amma daha yenilənməyəcək.')) return;
+  if (!await ask('Ortaq bazadan ayrılsın? Məlumatlar bu kompüterdə qalacaq, amma daha yenilənməyəcək.')) return;
   clearInterval(poll); FH = null; fhOk = false; CFG.mode = 'local'; CFG.backend = 'file'; CFG.fileName = ''; saveCfg(); await idbSet(null); render();
 }
 function setDevice(v){ CFG.device = v.trim(); saveCfg(); setSync(); }
