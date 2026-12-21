@@ -16,3 +16,5 @@ Hər şöbənin ayrıca bazası və açarı var; rəhbər açarı yalnız oxuya 
 - `apps-script/Code.gs` — Google Apps Script şablonu (`KEY` dəyərini özünüz yazın).
 
 - `ARCHITECTURE.md` — arxitektura sxemləri (komponentlər, məlumat strukturu, sinxronizasiya).
+
+- Telefon: linki Chrome-da açıb "Ana ekrana əlavə et" — tətbiq kimi işləyir; qeydlərə kameradan şəkil əlavə olunur (Google Drive → AZZA_panel_foto).

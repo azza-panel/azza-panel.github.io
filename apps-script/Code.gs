@@ -1,5 +1,5 @@
 /**
- * AZZA Əməliyyat Paneli — bulud bazası (Google Apps Script), v2: 3 şöbə + rəhbər
+ * AZZA Əməliyyat Paneli — bulud bazası (Google Apps Script), v3: 3 şöbə + rəhbər + şəkillər
  *
  * Hər şöbənin ayrıca bazası (Google Drive-da ayrıca JSON faylı) və öz açarı var:
  *   db=asif    — Mühafizə xidməti (Asif)
@@ -52,6 +52,7 @@ function doGet(e) {
   if (!db) return out_({ error: 'Baza tapılmadı' });
   const key = e.parameter.key || '';
   if (key !== KEYS[db] && key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
+  if (e.parameter.action === 'photo') return photoGet_(db, e.parameter.id);
   const m = meta_(db);
   if (e.parameter.meta) return out_(m);
   return out_({ db: db, rev: m.rev, at: m.at, by: m.by, data: m.rev ? read_(db) : null });
@@ -63,6 +64,7 @@ function doPost(e) {
   const db = db_(b);
   if (!db) return out_({ error: 'Baza tapılmadı' });
   if (b.key !== KEYS[db]) return out_({ error: 'Açar səhvdir' });
+  if (b.action === 'photo') return photoSave_(db, b);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -91,4 +93,33 @@ function backup_(db, d) {
   const folder = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
   folder.createFile('AZZA_panel_' + db + '_ehtiyat_' + today + '.json', JSON.stringify(d), 'application/json');
   p.setProperty(pk_(db, 'bk'), today);
+}
+
+/* --- şəkillər: Google Drive → "AZZA_panel_foto/<baza>" qovluğu --- */
+function photoFolder_(db) {
+  const p = PropertiesService.getScriptProperties();
+  const id = p.getProperty(pk_(db, 'photoFolder'));
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  const rootIt = DriveApp.getFoldersByName('AZZA_panel_foto');
+  const root = rootIt.hasNext() ? rootIt.next() : DriveApp.createFolder('AZZA_panel_foto');
+  const subIt = root.getFoldersByName(db);
+  const f = subIt.hasNext() ? subIt.next() : root.createFolder(db);
+  p.setProperty(pk_(db, 'photoFolder'), f.getId());
+  return f;
+}
+function photoSave_(db, b) {
+  if (!b.data || String(b.data).length > 15000000) return out_({ error: 'Şəkil çox böyükdür' });
+  const mime = /^image\/(jpeg|png|webp)$/.test(b.mime || '') ? b.mime : 'image/jpeg';
+  const name = String(b.name || 'foto.jpg').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120);
+  const blob = Utilities.newBlob(Utilities.base64Decode(b.data), mime, name);
+  const f = photoFolder_(db).createFile(blob);
+  return out_({ ok: true, id: f.getId() });
+}
+function photoGet_(db, id) {
+  let f; try { f = DriveApp.getFileById(String(id || '')); } catch (e) { return out_({ error: 'Şəkil tapılmadı' }); }
+  const folderId = photoFolder_(db).getId(), parents = f.getParents();
+  let ok = false; while (parents.hasNext()) if (parents.next().getId() === folderId) ok = true;
+  if (!ok) return out_({ error: 'Şəkil tapılmadı' });
+  const blob = f.getBlob();
+  return out_({ mime: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) });
 }

@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AZZA Əməliyyat Paneli</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14335a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--ink:#1d2433;--mute:#667085;--line:#e3e6eb;--acc:#1f5fa8;--acc2:#e8f0fa;--ok:#1f8a4c;--warn:#b26a00;--bad:#c0362c;--we:#fff7cc;--hol:#fde4d2}
 *{box-sizing:border-box}
@@ -17,6 +23,35 @@ header input[type=month]{padding:5px 8px;border-radius:6px;border:0;font:inherit
 #sync.ok{background:#1f8a4c} #sync.warn{background:#b26a00} #sync.bad{background:#c0362c}
 body.ro .btn.p,body.ro .btn.d,body.ro .pal,body.ro .quick{display:none!important}
 body.ro .btn.p.keep{display:inline-flex!important}
+.phs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.phw{position:relative}
+.phw img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:pointer;background:#eef2f7}
+.phw b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;cursor:pointer;font-size:14px}
+.phadd{display:inline-block}.phst{margin-left:8px}
+.phview{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:70;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+.phview>img{max-width:96vw;max-height:92vh}.phgrid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:96vw}
+.phgrid img{width:150px;height:150px;object-fit:cover;border-radius:8px;cursor:pointer;background:#333}
+.fab{display:none;position:fixed;right:16px;bottom:18px;width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;line-height:1;align-items:center;justify-content:center;border:0;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:40;cursor:pointer}
+.sheet{position:fixed;inset:0;background:rgba(15,25,40,.45);z-index:55;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:#fff;width:min(520px,100vw);border-radius:14px 14px 0 0;padding:14px 14px 22px;display:grid;gap:8px}
+.sheet button{padding:14px;font-size:16px;text-align:left}
+@media(max-width:760px){
+ header{flex-wrap:wrap;gap:6px 10px;padding:8px 10px}header h1{font-size:15px;flex:1 1 100%}header label,#saved{display:none}header .sp{display:none}
+ .wrap{display:block;min-height:0}
+ nav{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0;-webkit-overflow-scrolling:touch}
+ nav button{width:auto;flex:0 0 auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:11px 12px}
+ nav button.on{border-bottom-color:var(--acc)}nav .deps{display:contents}nav .sep{display:none}
+ main{padding:12px 10px 90px}h2{font-size:18px}
+ .cards{grid-template-columns:1fr 1fr;gap:8px}.card{padding:10px}.card .v{font-size:18px}
+ .two{grid-template-columns:1fr}
+ .form{grid-template-columns:1fr;gap:3px}.form label{margin-top:8px}
+ .modal-bg{padding-top:0;align-items:stretch}.modal{width:100vw;max-height:100vh;height:100%;border-radius:0;padding:14px}
+ .mfoot{position:sticky;bottom:-14px;background:#fff;padding:12px 0;margin-bottom:-14px;border-top:1px solid var(--line)}
+ .btn{padding:10px 14px;font-size:14px}.btn.sm{padding:7px 10px}
+ input,select,textarea{font-size:16px}
+ table{font-size:12px}th,td{padding:5px}
+ .fab{display:flex}
+}
+body.ro .fab,body.ro .phadd{display:none!important}
 .robar{background:#fff7cc;border:1px solid #f0d77a;color:#6b5400;padding:7px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
 #saved{font-size:12px;opacity:.8}
 .wrap{display:flex;min-height:calc(100vh - 50px)}
@@ -109,6 +144,7 @@ input[type=search]{min-width:220px}
   <main id="main"></main>
 </div>
 <input type="file" id="fileIn" accept=".json" style="display:none">
+<button class="fab" id="fab" onclick="quickSheet()" title="Tez əlavə et">+</button>
 <script>
 'use strict';
 const SEED = {"shifts": {"month": "2026-11", "groups": [{"id": "operator", "name": "Operator və Elektrik", "emps": [], "codes": {"S1": 8, "S2": 8, "S3": 8, "BG": 8}}, {"id": "nezaretci", "name": "Nəzarətçilər", "emps": [], "codes": {"S": 12, "A": 12, "S1": 10, "S2": 9, "S3": 8, "BG": 12, "S4": 24}}, {"id": "paltar", "name": "Paltar dəyişmə otaqları", "emps": [], "codes": {"1S": 8, "1A": 8, "2S": 8, "2A": 8, "BG": 8}}, {"id": "seabreeze", "name": "Sea Breeze", "emps": [], "codes": {"S": 12, "A": 12, "S4": 24, "BG": 12}}, {"id": "mexanik", "name": "Mexaniklər", "emps": [], "codes": {"S": 12, "A": 12, "G": 8}}]}, "holidays": [{"date": "2026-11-08", "name": "Zəfər Günü"}, {"date": "2026-11-09", "name": "Dövlət Bayrağı Günü"}, {"date": "2026-11-10", "name": "Keçirilmiş istirahət günü"}], "water": {"meter": "", "startReading": 0, "startDate": "2026-10-01", "rows": []}, "boxes": {"rows": [], "targets": {"goy": 20000.0, "yasil": 5000.0, "qapaq": 4000.0, "termo": 1500.0}}, "waste": {"meiset": {"headers": ["№", "Tarix", "Tullantı növü", "Faktiki miqdar (m³)", "Check-list konteyner sayı", "", "Fərq", "Hesabi həcm (m³)", "Konteyner xərci (AZN)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Yükləmə vaxtı", "Boşaltma yeri", "Qəbz/Akt №", "Kamera yoxlaması"], "rows": []}, "vaxti": {"headers": ["№", "Tarix", "Məhsulun adı", "Miqdar (kg)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Yükləmə vaxtı", "Utilizasiya / məhvetmə məntəqəsi", "Akt mövcuddur?", "Status", "Qiymət (AZN/kg)", "Məbləğ (AZN)"], "rows": []}, "emal": {"headers": ["№", "Tarix", "Material növü", "Miqdar (kg)", "Qiymət (AZN/kg)", "Məbləğ (AZN)", "06 Satılıb", "Nəqliyyat vasitəsi", "Sürücü", "Qaimə / Akt №", "Ödəniş statusu", "Yoxlama statusu", "Qeyd"], "rows": []}, "plastik": {"headers": ["№", "Tarix", "Qab növü / ölçüsü", "Say (ədəd)", "Həcm (m³)", "Tarif (AZN/m³)", "Məbləğ (AZN)", "06 Satılıb", "Nəqliyyat vasitəsi", "Akt №", "Akt mövcuddur?", "Status", "Qeyd"], "rows": []}, "cirkab": {"headers": ["№", "Tarix", "Həcm (m³)", "Tarif (AZN/m³)", "Məbləğ (AZN)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Daşınma vaxtı", "Təhvil / boşaltma yeri", "Akt №", "Akt mövcuddur?", "Qeyd"], "rows": []}, "satis": {"headers": ["№", "Tarix", "Mənbə", "Material növü", "Satılan miqdar (kg)", "Vahid qiymət (AZN/kg)", "Satış məbləği (AZN)", "Alıcı", "Qaimə / Akt №", "Ödəniş statusu", "Qeyd"], "rows": []}, "params": {"konteynerHecm": 1.1, "konteynerQiymet": 6.5, "vaxtiTarif": 0.13}}, "vacation": {"openingDate": "2026-10-31", "employees": [], "records": [], "bgWork": []}};
@@ -205,6 +241,7 @@ function render(){ document.body.classList.toggle('ro', RO());
   $('header h1').textContent = !CFG.role ? 'AZZA Qida Fabriki — Əməliyyat Paneli' : REHBER() ? 'AZZA — Rəhbər paneli (baxış)' : 'AZZA — ' + R().name;
   if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && view !== 'all' && view !== 'set' && !R().views.includes(view)) view = 'dash';
   if (!['all','role','set'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
+  const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO()) ? 'none' : '';
   nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, eq:rEq, flt:rFlt, pm:rPm, log:rLog, set:rSet})[view]();
   if (RO() && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   setSync(); }
@@ -221,18 +258,27 @@ function modal(title, fields, data, onSave, onDelete){
     else if (f.type === 'select') inp = `<select data-k="${f.k}">${(typeof f.opts==='function'?f.opts():f.opts).map(o => `<option ${String(o)===String(val)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     else if (f.type === 'list') inp = `<input data-k="${f.k}" list="dl_${f.k}" value="${esc(val)}"><datalist id="dl_${f.k}">${(typeof f.opts==='function'?f.opts():f.opts).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
     else if (f.type === 'textarea') inp = `<textarea data-k="${f.k}" rows="2">${esc(val)}</textarea>`;
+    else if (f.type === 'photo') inp = `<div class="phbox" data-ph="${f.k}"><div class="phs"></div><label class="btn sm phadd">📷 Şəkil çək / əlavə et<input type="file" accept="image/*" capture="environment" multiple style="display:none"></label><span class="hint phst"></span></div>`;
     else inp = `<input data-k="${f.k}" type="${f.type==='num'?'number':f.type||'text'}" ${f.type==='num'?'step="any"':''} value="${esc(val)}">`;
     return `<label>${esc(f.label)}</label>${inp}`;
   }).join('');
   bg.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><div class="form">${html}</div>
     <div class="mfoot">${onDelete?'<button class="btn d" data-a="del">Sil</button>':''}<span class="sp"></span><button class="btn" data-a="x">Ləğv et</button><button class="btn p" data-a="ok">Yadda saxla</button></div></div>`;
   document.body.appendChild(bg);
+  bg.querySelectorAll('[data-ph]').forEach(box => { const k = box.dataset.ph; v[k] = Array.isArray(v[k]) ? [...v[k]] : [];
+    const st = box.querySelector('.phst'), draw = () => { box.querySelector('.phs').innerHTML = v[k].map((id, i) => `<span class="phw"><img data-pid="${esc(id)}" alt=""><b data-rm="${i}" title="Sil">×</b></span>`).join(''); loadThumbs(box); };
+    draw();
+    box.querySelector('input').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; box.dataset.busy = '1';
+      for (const [i, f] of files.entries()) { st.textContent = `Yüklənir ${i + 1}/${files.length}...`; try { v[k].push(await photoUpload(f)); draw(); st.textContent = ''; } catch(x) { st.textContent = '⚠ ' + netMsg(x); } }
+      box.dataset.busy = ''; };
+    box.addEventListener('click', e => { if (e.target.dataset.rm != null) { if (confirm('Şəkil qeyddən çıxarılsın?')) { v[k].splice(+e.target.dataset.rm, 1); draw(); } } else if (e.target.dataset.pid) openPhoto(e.target.dataset.pid); }); });
   const read = () => { bg.querySelectorAll('[data-k]').forEach(el => { const f = fields.find(x => x.k === el.dataset.k); v[f.k] = f.type === 'num' ? num(el.value) : el.value; }); };
   const recalc = () => { read(); bg.querySelectorAll('[data-calc]').forEach(el => { const f = fields.find(x => x.k === el.dataset.calc); el.textContent = f.calc(v) ?? '—'; }); };
   bg.addEventListener('input', recalc); recalc();
   bg.addEventListener('click', e => {
     const a = e.target.dataset.a;
     if (e.target === bg || a === 'x') bg.remove();
+    if (a === 'ok' && bg.querySelector('[data-busy="1"]')) { alert('Şəkil hələ yüklənir — bir neçə saniyə gözləyin'); return; }
     if (a === 'ok') { read(); const req = fields.filter(f => f.req && (v[f.k] === '' || v[f.k] == null)); if (req.length) { alert('Doldurun: ' + req.map(f=>f.label).join(', ')); return; } onSave(v); bg.remove(); save(); render(); }
     if (a === 'del' && confirm('Bu qeyd silinsin?')) { onDelete(); bg.remove(); save(); render(); }
   });
@@ -402,7 +448,8 @@ function waterStats(ym){
   const anom = rows.filter(r => r.cons != null && avg && (r.cons > avg*1.4 || r.cons < avg*0.5 || r.cons < 0));
   return {rows, tot, avg, max: v.length?Math.max(...v):null, anom};
 }
-const WF = [{k:'date',label:'Tarix',type:'date',req:true},{k:'time',label:'Saat',type:'time',def:'08:00'},{k:'reading',label:'Göstərici (m³)',type:'num',req:true},{k:'note',label:'Qeyd / kənarlaşma'},{k:'by',label:'Yoxlayan'}];
+const FOTO = {k:'foto', label:'Şəkillər', type:'photo'};
+const WF = [{k:'date',label:'Tarix',type:'date',req:true},{k:'time',label:'Saat',type:'time',def:'08:00'},{k:'reading',label:'Göstərici (m³)',type:'num',req:true},{k:'note',label:'Qeyd / kənarlaşma'},{k:'by',label:'Yoxlayan'},{...FOTO, label:'Sayğacın şəkli'}];
 function rWater(){
   const st = waterStats(M);
   const last = waterRows().filter(r=>r.date < `${M}-01`).pop();
@@ -415,9 +462,9 @@ function rWater(){
   <div class="row noprint"><button class="btn p" onclick="addWater()">+ Göstərici</button><button class="btn" onclick="exportWater()">Excel-ə ixrac</button><button class="btn" onclick="window.print()">Çap et</button><span class="hint">Sayğac №: ${esc(S.water.meter||'—')} <a href="#" onclick="setMeter();return false">dəyiş</a></span></div>`;
   h += `<div class="panel">${bars(st.rows.map(r=>r.cons), st.rows.map(r=>+r.date.slice(8)), {line:st.avg, lineLabel:'orta', color:(v)=> st.anom.some(a=>a.cons===v)?'#c0362c':'#1f5fa8'})}</div>`;
   h += table([{label:'Tarix',f:r=>dShow(r.date)},{label:'Gün',f:r=>WDL[dObj(r.date).getDay()]},{k:'time',label:'Saat'},{label:'Göstərici (m³)',n:1,f:r=>fmt(r.reading)},
-    {label:'Sutkalıq sərfiyyat (m³)',n:1,html:1,f:r=> r.cons==null?'—':st.anom.includes(st.rows.find(x=>x.id===r.id))?`<span class="tag bad">${fmt(r.cons)}</span>`:fmt(r.cons)},{k:'note',label:'Qeyd'},{k:'by',label:'Yoxlayan'}],
+    {label:'Sutkalıq sərfiyyat (m³)',n:1,html:1,f:r=> r.cons==null?'—':st.anom.includes(st.rows.find(x=>x.id===r.id))?`<span class="tag bad">${fmt(r.cons)}</span>`:fmt(r.cons)},{k:'note',label:'Qeyd'},{k:'by',label:'Yoxlayan'},phCol],
     st.rows, r => modal('Göstərici', WF, S.water.rows.find(x=>x.id===r.id), v => Object.assign(S.water.rows.find(x=>x.id===r.id), v), () => S.water.rows = S.water.rows.filter(x=>x.id!==r.id)),
-    ['Cəmi','','','',fmt(st.tot),'','']);
+    ['Cəmi','','','',fmt(st.tot),'','','']);
   $('#main').innerHTML = h;
 }
 function addWater(){
@@ -494,6 +541,7 @@ const WS = {
     cols:[['date','Tarix'],['menbe','Mənbə'],['material','Material'],['kg','Miqdar kg',1],['qiymet','Qiymət',1],['mebleg','Məbləğ AZN',1],['alici','Alıcı'],['akt','Akt №'],['odenis','Ödəniş'],['qeyd','Qeyd']],
     calc:r=>({mebleg:(num(r.kg)||0)*(num(r.qiymet)||0)}), money:'mebleg', qty:'kg', moneyLabel:'gəlir'}
 };
+for (const t in WS) { WS[t].fields.push({...FOTO, label:'Şəkillər (akt, qəbz, maşın)'}); }
 function uniq(t, k){ return [...new Set(S.waste[t].map(r => r[k]).filter(Boolean))]; }
 function wasteRows(t, ym){ return S.waste[t].filter(r => inMonth(r.date, ym)).sort((a,b)=>a.date.localeCompare(b.date)).map(r => ({...r, ...WS[t].calc(r), _r:r})); }
 function wasteSum(ym){ const o = {}; for (const t in WS) { const rows = wasteRows(t, ym); o[t] = {n:rows.length, qty:sum(rows, r=>r[WS[t].qty]), money:sum(rows, r=>r[WS[t].money])}; } return o; }
@@ -507,7 +555,7 @@ function rWaste(){
     h += `<div class="panel"><b>Material üzrə (${monthName(M)})</b>` + table([{label:'Material',k:'m'},{label:'Yığılıb kg',n:1,f:r=>fmt(r.kg)},{label:'Satılıb kg',n:1,f:r=>fmt(sold[r.m]||0)},{label:'Anbarda qalıq kg',n:1,f:r=>fmt(r.kg-(sold[r.m]||0))},{label:'Dəyər AZN',n:1,f:r=>fmt2(r.v)}], Object.entries(by).map(([m,x])=>({m, kg:x.kg, v:x.m}))) + `</div>`; }
   const fixed = D.cols.map(([k,l,n]) => ({label:l, n, f: r => k==='date' ? dShow(r.date) : n ? (k===D.money||k==='qiymet'||k==='tarif'||k==='hesabi' ? fmt2(num(r[k])) : fmt(num(r[k]), num(r[k])%1?2:0)) : r[k]}));
   const foot = D.cols.map(([k], i) => i===0 ? 'Cəmi' : k===D.money ? fmt2(sum(rows,r=>r[k])) : k===D.qty ? fmt(sum(rows,r=>r[k])) : '');
-  h += table([{label:'№',f:(r,i)=>i+1}, ...fixed], rows, r => modal(D.t, D.fields, r._r, v => Object.assign(r._r, v), () => S.waste[t] = S.waste[t].filter(x => x !== r._r)), ['',...foot]);
+  h += table([{label:'№',f:(r,i)=>i+1}, ...fixed, phCol], rows, r => modal(D.t, D.fields, r._r, v => Object.assign(r._r, v), () => S.waste[t] = S.waste[t].filter(x => x !== r._r)), ['',...foot,'']);
   $('#main').innerHTML = h;
 }
 function addWaste(){ const t = sub.waste, D = WS[t]; const lastR = [...S.waste[t]].sort((a,b)=>a.date.localeCompare(b.date)).pop() || {};
@@ -689,6 +737,7 @@ function rSet(){
   let size = 0; try { size = (localStorage.getItem(LSK())||'').length; } catch(e) {}
   $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">${REHBER() ? 'Rəhbər paneli — üç şöbənin məlumatına buluddan baxış' : esc(R().name) + ' paneli. Məlumatlar bu kompüterdə və buludda saxlanılır.'}</p>${REHBER() ? rehberSettings() : shareSettings()}
   ${!REHBER() && R().views.includes('box') ? `<div class="panel"><b>Köhnə jurnaldan köçürmə</b><p class="hint">Köhnə "Boks yuma və tullantı jurnalı" proqramında: Ayarlar → "Ehtiyat nüsxəni endir (.json)". Sonra həmin faylı burada seçin — boks, vaxtı bitmiş, təkrar emal və plastik qeydləri əlavə olunur, təkrarlananlar ötürülür.</p><button class="btn p" onclick="$('#fileIn').click()">Köhnə jurnaldan idxal et (.json)</button></div>` : ''}
+  <div class="panel"><b>📱 Telefona quraşdırma</b><p class="hint">Telefonda bu linki Chrome-da açın → sağ yuxarıda ⋮ → <b>"Ana ekrana əlavə et"</b> (iPhone-da Safari → Paylaş → "Ana ekrana əlavə et"). Panel tətbiq kimi açılacaq. Sağ altdakı <b>+</b> düyməsi ilə tez qeyd əlavə edin; qeyd pəncərəsində <b>📷</b> ilə kameradan şəkil çəkin.</p></div>
   <div class="panel"><b>Panelin növü</b><p class="hint">Hazırda: <b>${REHBER() ? 'Rəhbər (baxış)' : esc(R().name) + ' — ' + esc(R().who)}</b>. Başqa şöbənin panelinə keçmək lazım olsa dəyişin (bu kompüterdəki məlumat silinmir).</p><button class="btn" onclick="changeRole()">Paneli dəyiş</button></div>
   <div class="panel"><b>Ehtiyat nüsxə</b><p class="hint">JSON faylı bütün məlumatları saxlayır. Başqa kompüterə keçirmək və ya bərpa etmək üçün istifadə edin.</p>
     <div class="row"><button class="btn p" onclick="backup()">Ehtiyat nüsxəni endir (.json)</button><button class="btn" onclick="$('#fileIn').click()">Ehtiyat nüsxədən bərpa et</button><button class="btn" onclick="exportAll()">Bu ayın hamısını Excel-ə ixrac</button></div>
@@ -1056,6 +1105,59 @@ function shareSettings(){
     <div class="row" style="margin-top:10px">${CFG.mode === 'local' ? `<button class="btn p" onclick="cloudConnect('write')">Buluda qoşul</button>` : `<button class="btn" onclick="syncNow()">İndi yenilə</button><button class="btn" onclick="shareOff()">Ayrıl</button>`}</div></div>`;
 }
 
+/* ================= ŞƏKİLLƏR (Google Drive) və TELEFON ================= */
+const PHOTO = {};
+function compressImg(file){
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const mx = 1600, k = Math.min(1, mx / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.72)); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Şəkil oxunmadı')); };
+    img.src = u;
+  });
+}
+async function photoUpload(file){
+  if (REHBER() || !CFG.key || !CFG.url || CFG.mode === 'local') throw new Error('Şəkil üçün əvvəlcə Ayarlarda buluda qoşulun');
+  const data = await compressImg(file);
+  const j = await cloudPost({action:'photo', mime:'image/jpeg', name:`${ROLE()}_${todayISO()}_${(CFG.device || '').replace(/[^\wəöüğışçƏÖÜĞIŞÇ-]+/g, '')}.jpg`, data:data.split(',')[1]});
+  if (!j.id) throw new Error('Şəkil yüklənmədi');
+  PHOTO[j.id] = data; return j.id;
+}
+async function photoGet(id){
+  if (PHOTO[id]) return PHOTO[id];
+  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + ROLE() + '&action=photo&id=' + encodeURIComponent(id);
+  const j = await (await fetch(u)).json(); if (j.error) throw new Error(j.error);
+  return PHOTO[id] = 'data:' + (j.mime || 'image/jpeg') + ';base64,' + j.data;
+}
+function loadThumbs(root){ root.querySelectorAll('img[data-pid]').forEach(async im => { if (im.getAttribute('src')) return; try { im.src = await photoGet(im.dataset.pid); } catch(e) { im.alt = '⚠'; im.title = e.message; } }); }
+function openPhoto(id){
+  const bg = document.createElement('div'); bg.className = 'phview'; bg.innerHTML = '<span>Yüklənir...</span>'; bg.onclick = () => bg.remove(); document.body.appendChild(bg);
+  photoGet(id).then(src => { bg.innerHTML = `<img src="${src}" alt="">`; }).catch(e => { bg.innerHTML = `<span>⚠ ${esc(e.message)}</span>`; });
+}
+function recById(id){ const x = idx(S)[id]; return x && x.ref; }
+function showPhotos(id){
+  const r = recById(id); if (!r || !Array.isArray(r.foto) || !r.foto.length) return;
+  if (r.foto.length === 1) return openPhoto(r.foto[0]);
+  const bg = document.createElement('div'); bg.className = 'phview'; bg.innerHTML = `<div class="phgrid">${r.foto.map(p => `<img data-pid="${esc(p)}" alt="">`).join('')}</div>`;
+  bg.onclick = e => { if (e.target.dataset.pid) { e.stopPropagation(); openPhoto(e.target.dataset.pid); } else bg.remove(); };
+  document.body.appendChild(bg); loadThumbs(bg);
+}
+const phCol = {label:'📷', html:1, f: r => Array.isArray(r.foto) && r.foto.length ? `<button class="btn sm" onclick="event.stopPropagation();showPhotos('${esc(r.id)}')">📷 ${r.foto.length}</button>` : ''};
+function quickSheet(){
+  if (RO() || !CFG.role) return;
+  const v = R().views, q = [];
+  if (v.includes('water')) q.push(['💧 Su sayğacı göstəricisi', 'addWater()']);
+  if (v.includes('box')) q.push(['📦 Boks yuma — gündəlik', 'addBox()']);
+  R().waste.forEach(t => q.push(['🗑 ' + WS[t].t, `sub.waste='${t}';addWaste()`]));
+  if (v.includes('eq')) q.push(['🔧 Avadanlıq jurnalı', 'addEq()'], ['⚠ Yeni nasazlıq', 'addFlt()']);
+  if (v.includes('vac')) q.push(['🏖 Məzuniyyət', 'addVac()']);
+  const bg = document.createElement('div'); bg.className = 'sheet';
+  bg.innerHTML = `<div><b style="font-size:16px">Tez əlavə et</b>${q.map(([l, fn], i) => `<button class="btn" data-i="${i}">${l}</button>`).join('')}<button class="btn" data-x="1">Bağla</button></div>`;
+  bg.onclick = e => { const b = e.target.closest('button'); if (e.target === bg || (b && b.dataset.x)) return bg.remove(); if (b && b.dataset.i != null) { bg.remove(); new Function(q[+b.dataset.i][1])(); } };
+  document.body.appendChild(bg);
+}
+
 /* ================= MÜHƏNDİS XİDMƏTİ (Yavər) ================= */
 const EQ_ST = ['İşləyir','Dayanıb','Ehtiyatda','Təmirdə'], PRIO = ['Təcili','Normal','Aşağı'], FST = ['Açıq','İcrada','Bağlandı'];
 const PER = {'Həftəlik':7, 'Aylıq':30, 'Rüblük':91, 'Yarımillik':182, 'İllik':365};
@@ -1063,10 +1165,10 @@ const units = () => [...new Set([...(S.eq.units || []), ...S.eq.rows.map(r => r.
 const people = () => [...new Set([...S.eq.rows.map(r => r.imza), ...S.flt.rows.map(r => r.who), ...S.pm.rows.map(r => r.who), ...S.pm.done.map(r => r.who)].filter(Boolean))];
 const EQF = () => [{k:'date',label:'Tarix',type:'date',req:true},{k:'vaxt',label:'Saat',type:'time'},{k:'unit',label:'Avadanlıq',type:'list',opts:units,req:true},{k:'status',label:'Vəziyyət',type:'select',opts:EQ_ST},
   {k:'tGed',label:'Gediş temperaturu (°C)',type:'num'},{k:'tQay',label:'Qayıdış temperaturu (°C)',type:'num'},{k:'tezyiq',label:'Təzyiq (bar)',type:'num'},{k:'saat',label:'İş saatı sayğacı (moto-saat)',type:'num'},
-  {k:'qeyd',label:'Qeyd',type:'textarea'},{k:'imza',label:'Qeyd edən',type:'list',opts:people}];
+  {k:'qeyd',label:'Qeyd',type:'textarea'},{k:'imza',label:'Qeyd edən',type:'list',opts:people},{...FOTO, label:'Şəkillər (panel, manometr)'}];
 const FLTF = () => [{k:'date',label:'Aşkarlanma tarixi',type:'date',req:true},{k:'unit',label:'Avadanlıq',type:'list',opts:units,req:true},{k:'problem',label:'Nasazlığın təsviri',type:'textarea',req:true},
   {k:'prio',label:'Prioritet',type:'select',opts:PRIO},{k:'status',label:'Status',type:'select',opts:FST},{k:'who',label:'İcraçı',type:'list',opts:people},
-  {k:'closed',label:'Bağlanma tarixi',type:'date'},{k:'fix',label:'Görülən iş',type:'textarea'},{k:'parts',label:'İstifadə olunan ehtiyat hissələr'},{k:'qeyd',label:'Qeyd'}];
+  {k:'closed',label:'Bağlanma tarixi',type:'date'},{k:'fix',label:'Görülən iş',type:'textarea'},{k:'parts',label:'İstifadə olunan ehtiyat hissələr'},{k:'qeyd',label:'Qeyd'},{...FOTO, label:'Nasazlığın şəkilləri'}];
 const PMF = () => [{k:'unit',label:'Avadanlıq',type:'list',opts:units,req:true},{k:'work',label:'Görüləcək iş',req:true},{k:'period',label:'Dövrilik',type:'select',opts:Object.keys(PER)},
   {k:'last',label:'Son icra tarixi',type:'date'},{k:'who',label:'Məsul',type:'list',opts:people},{k:'qeyd',label:'Qeyd'}];
 function pmNext(r){ return r.last ? addDays(r.last, PER[r.period] || 30) : ''; }
@@ -1086,7 +1188,7 @@ function addFlt(){ modal('Yeni nasazlıq', FLTF(), {date: todayISO(), prio:'Norm
 function addPm(){ modal('Planlı iş — yeni', PMF(), {period:'Aylıq'}, v => S.pm.rows.push({id:uid(), ...v})); }
 function editUnits(){ modal('Avadanlıq siyahısı', [{k:'u',label:'Hər sətirdə bir avadanlıq',type:'textarea'}], {u:(S.eq.units || []).join('\n')}, v => S.eq.units = String(v.u || '').split('\n').map(x => x.trim()).filter(Boolean)); }
 function doPm(id){ const r = S.pm.rows.find(x => x.id === id); if (!r) return;
-  modal('İcra qeydi — ' + r.unit, [{k:'date',label:'İcra tarixi',type:'date',req:true},{k:'who',label:'İcra edən',type:'list',opts:people},{k:'qeyd',label:'Qeyd'}], {date: todayISO(), who: r.who || ''},
+  modal('İcra qeydi — ' + r.unit, [{k:'date',label:'İcra tarixi',type:'date',req:true},{k:'who',label:'İcra edən',type:'list',opts:people},{k:'qeyd',label:'Qeyd'},{...FOTO, label:'İşin şəkilləri'}], {date: todayISO(), who: r.who || ''},
     v => { r.last = v.date; S.pm.done.push({id:uid(), pm:r.id, unit:r.unit, work:r.work, ...v}); }); }
 function rEq(){
   const e = engStats(M), f = sub.eqU || 'Hamısı', list = ['Hamısı', ...units()];
@@ -1101,7 +1203,7 @@ function rEq(){
     {label:'Son qeyd',f:r => dShow(r.date) + ' ' + (r.vaxt || '')},{label:'Gediş °C',n:1,f:r => fmt(num(r.tGed), 1)},{label:'Qayıdış °C',n:1,f:r => fmt(num(r.tQay), 1)},{label:'Təzyiq bar',n:1,f:r => fmt(num(r.tezyiq), 2)},{k:'imza',label:'Qeyd edən'}],
     Object.values(e.latest).sort((a, b) => String(a.unit).localeCompare(String(b.unit)))) + `</div>`;
   h += table([{label:'Tarix',f:r => dShow(r.date)},{k:'vaxt',label:'Saat'},{k:'unit',label:'Avadanlıq'},{k:'status',label:'Vəziyyət'},{label:'Gediş °C',n:1,f:r => fmt(num(r.tGed), 1)},{label:'Qayıdış °C',n:1,f:r => fmt(num(r.tQay), 1)},
-    {label:'Təzyiq bar',n:1,f:r => fmt(num(r.tezyiq), 2)},{label:'Moto-saat',n:1,f:r => fmt(num(r.saat))},{k:'qeyd',label:'Qeyd'},{k:'imza',label:'Qeyd edən'}],
+    {label:'Təzyiq bar',n:1,f:r => fmt(num(r.tezyiq), 2)},{label:'Moto-saat',n:1,f:r => fmt(num(r.saat))},{k:'qeyd',label:'Qeyd'},{k:'imza',label:'Qeyd edən'},phCol],
     rows, r => modal('Avadanlıq jurnalı', EQF(), r, v => Object.assign(r, v), () => S.eq.rows = S.eq.rows.filter(x => x !== r)));
   $('#main').innerHTML = h;
 }
@@ -1120,7 +1222,7 @@ function rFlt(){
   h += table([{label:'Tarix',f:r => dShow(r.date)},{label:'Gün',n:1,f:r => r.status === 'Bağlandı' ? '' : Math.round((dObj(td) - dObj(r.date)) / 864e5)},{k:'unit',label:'Avadanlıq'},{k:'problem',label:'Nasazlıq'},
     {label:'Prioritet',html:1,f:r => `<span class="tag ${r.prio === 'Təcili' ? 'bad' : r.prio === 'Aşağı' ? 'mute' : 'warn'}">${esc(r.prio || '—')}</span>`},
     {label:'Status',html:1,f:r => `<span class="tag ${r.status === 'Bağlandı' ? 'ok' : r.status === 'İcrada' ? 'warn' : 'bad'}">${esc(r.status || '—')}</span>`},
-    {k:'who',label:'İcraçı'},{label:'Bağlanıb',f:r => dShow(r.closed)},{k:'fix',label:'Görülən iş'},{k:'parts',label:'Ehtiyat hissə'}],
+    {k:'who',label:'İcraçı'},{label:'Bağlanıb',f:r => dShow(r.closed)},{k:'fix',label:'Görülən iş'},{k:'parts',label:'Ehtiyat hissə'},phCol],
     list, r => modal('Nasazlıq', FLTF(), r, v => { if (v.status === 'Bağlandı' && !v.closed) v.closed = todayISO(); Object.assign(r, v); }, () => S.flt.rows = S.flt.rows.filter(x => x !== r)));
   $('#main').innerHTML = h;
 }
@@ -1137,8 +1239,8 @@ function rPm(){
     {label:'Vəziyyət',html:1,f:r => `<span class="tag ${r._s[1]}">${r._s[0]}</span> <span class="muted">${r._s[2]}</span>`},{k:'who',label:'Məsul'},
     {label:'',html:1,f:r => RO() ? '' : `<button class="btn sm" onclick="event.stopPropagation();doPm('${r.id}')">✓ İcra edildi</button>`}],
     rows, r => modal('Planlı iş', PMF(), r._r, v => Object.assign(r._r, v), () => S.pm.rows = S.pm.rows.filter(x => x !== r._r)));
-  h += `<h3>${monthName(M)} — icra olunan işlər</h3>` + table([{label:'Tarix',f:r => dShow(r.date)},{k:'unit',label:'Avadanlıq'},{k:'work',label:'İş'},{k:'who',label:'İcra edən'},{k:'qeyd',label:'Qeyd'}],
-    done, r => modal('İcra qeydi', [{k:'date',label:'Tarix',type:'date',req:true},{k:'who',label:'İcra edən'},{k:'qeyd',label:'Qeyd'}], r, v => Object.assign(r, v), () => S.pm.done = S.pm.done.filter(x => x !== r)));
+  h += `<h3>${monthName(M)} — icra olunan işlər</h3>` + table([{label:'Tarix',f:r => dShow(r.date)},{k:'unit',label:'Avadanlıq'},{k:'work',label:'İş'},{k:'who',label:'İcra edən'},{k:'qeyd',label:'Qeyd'},phCol],
+    done, r => modal('İcra qeydi', [{k:'date',label:'Tarix',type:'date',req:true},{k:'who',label:'İcra edən'},{k:'qeyd',label:'Qeyd'},{...FOTO, label:'İşin şəkilləri'}], r, v => Object.assign(r, v), () => S.pm.done = S.pm.done.filter(x => x !== r)));
   $('#main').innerHTML = h;
 }
 function exportEng(){
@@ -1178,6 +1280,7 @@ base = idx(S);
 (() => { const t = todayISO().slice(0,7); M = t; })();
 $('#month').value = M;
 autoConnect();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 $('#month').onchange = e => { if (e.target.value) { M = e.target.value; render(); } };
 render();
 </script>
