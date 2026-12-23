@@ -218,6 +218,7 @@ function ensure(st){ st = st || S; if (!st) return st;
   if (!st.pm) st.pm = {rows:[], done:[]}; if (!st.pm.done) st.pm.done = [];
   if (!st.scrap) st.scrap = {acc:[], sales:[]};
   if (!st.rep) st.rep = {rows:[]};
+  if (!st.gi) st.gi = {rows:[]};
   return st; }
 function load(){
   try { const raw = localStorage.getItem(LSK()); if (raw) { S = JSON.parse(raw); ensure(); return; } } catch(e) {}
@@ -233,7 +234,7 @@ function save(silent){
 }
 
 /* ---------- navigation ---------- */
-const VIEWS = [['all','Ümumi baxış'],['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['acc','Təhvil-qəbul aktı'],['sale','Satış'],['rep','Təmir işləri'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
+const VIEWS = [['all','Ümumi baxış'],['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['gi','Görülən işlər'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['acc','Təhvil-qəbul aktı'],['sale','Satış'],['rep','Təmir işləri'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
 let view = 'dash', M = '2026-11';
 const sub = {shiftGroup:0, waste:'meiset', vac:'bal', paint:null};
 function nav(){
@@ -254,7 +255,7 @@ function render(){ document.body.classList.toggle('ro', RO());
   if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && view !== 'all' && view !== 'set' && !R().views.includes(view)) view = 'dash';
   if (!['all','role','set'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
   const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO()) ? 'none' : '';
-  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, log:rLog, set:rSet})[view]();
+  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, gi:rGi, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, log:rLog, set:rSet})[view]();
   if (RO() && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   else if (REHBER() && CFG.admin && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar" style="background:#e3edfb;border-color:#b9cdf0">✏ <b>${esc(R().name)}</b> — rəhbər redaktəsi: dəyişikliklər ${esc(R().who)} ilə ortaq bazaya yazılır${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   setSync(); }
@@ -682,6 +683,9 @@ function dashData(role, ym){
     card('Məzuniyyətdə', cur.length, '7 gündə qayıdan: ' + ret.length);
     const neg = balances().filter(x => x.bal < 0); if (neg.length) al.push(`<span class="tag bad">Məzuniyyət</span> Mənfi qalıq: ${neg.map(x=>esc(x.name)).join(', ')}`);
   }
+  if (v.includes('gi')) {
+    const g = giStats(ym); card('Görülən işlər', fmt(g.total) + ' saat', `${g.rows.length} qeyd · təcili ${g.pct('Təcili işlər')} · son qeyd ${g.last ? dShow(g.last) : '—'}`);
+  }
   if (v.includes('eq')) {
     const e = engStats(ym);
     card('Açıq nasazlıq', e.open.length, `təcili: ${e.urgent.length}`, e.urgent.length ? 'var(--bad)' : '');
@@ -730,6 +734,7 @@ function rDash(){
   const ch = [];
   if (v.includes('water')) { const w = waterStats(M); ch.push(`<div class="panel"><b>Su — sutkalıq sərfiyyat (m³)</b>${bars(w.rows.map(r=>r.cons), w.rows.map(r=>+r.date.slice(8)), {line:w.avg, lineLabel:'orta'})}</div>`); }
   if (v.includes('box')) { const b = boxStats(M), tT = BT.reduce((s,[k])=>s+(S.boxes.targets[k]||0),0); ch.push(`<div class="panel"><b>Boks yuma — gündəlik cəmi</b>${bars(b.rows.map(b.t), b.rows.map(r=>+r.date.slice(8)), {line:tT, lineLabel:'hədəf'})}</div>`); }
+  if (v.includes('gi')) { const g = giStats(M); ch.push(`<div class="panel"><b>Görülən işlər — kateqoriya üzrə (saat)</b>${g.rows.length ? bars(GI_CAT.map(k => g.by[k]), GI_CAT.map(k => k.split(' ')[0])) : '<p class="muted">Bu ay iş qeydə alınmayıb</p>'}</div>`); }
   if (v.includes('eq')) { const e = engStats(M), per = {}; e.flts.forEach(r => per[r.unit || '—'] = (per[r.unit || '—'] || 0) + 1); const ks = Object.keys(per);
     ch.push(`<div class="panel"><b>Bu ay nasazlıqlar — avadanlıq üzrə</b>${ks.length ? bars(ks.map(k => per[k]), ks) : '<p class="muted">Bu ay nasazlıq qeydə alınmayıb</p>'}</div>`); }
   if (v.includes('sale')) { const st = scrapStats(M), d = {}; st.sales.forEach(r => d[r.date] = (d[r.date] || 0) + (num(r.ceki) || 0)); const ks = Object.keys(d).sort();
@@ -746,6 +751,7 @@ function rDash(){
     if (v.includes('water')) q.push(`<button class="btn sm" onclick="addWater()">Su göstəricisi</button>`);
     if (v.includes('box')) q.push(`<button class="btn sm" onclick="addBox()">Boks yuma</button>`);
     R().waste.forEach(t => q.push(`<button class="btn sm" onclick="sub.waste='${t}';addWaste()">${WS[t].t}</button>`));
+    if (v.includes('gi')) q.push(`<button class="btn sm" onclick="addGi()">Görülən iş</button>`);
     if (v.includes('eq')) q.push(`<button class="btn sm" onclick="addEq()">Jurnal qeydi</button>`, `<button class="btn sm" onclick="addFlt()">Nasazlıq</button>`);
     if (v.includes('vac')) q.push(`<button class="btn sm" onclick="addVac()">Məzuniyyət</button>`);
     if (v.includes('acc')) q.push(`<button class="btn sm" onclick="addAcc()">Təhvil-qəbul</button>`, `<button class="btn sm" onclick="addSale()">Satış</button>`);
@@ -818,7 +824,7 @@ function importOld(d){
 }
 function exportAll(){ toast('Fayllar endirilir...'); const v = R().views, q = [];
   if (v.includes('shift') && S.shifts.months[M]) q.push(exportShifts); if (v.includes('water')) q.push(exportWater); if (v.includes('box')) q.push(exportBox);
-  if (v.includes('waste')) q.push(exportWaste); if (v.includes('vac')) q.push(exportVac); if (v.includes('eq')) q.push(exportEng); if (v.includes('sale')) q.push(exportScrap); if (v.includes('rep')) q.push(exportRep);
+  if (v.includes('waste')) q.push(exportWaste); if (v.includes('vac')) q.push(exportVac); if (v.includes('gi')) q.push(exportGi); if (v.includes('eq')) q.push(exportEng); if (v.includes('sale')) q.push(exportScrap); if (v.includes('rep')) q.push(exportRep);
   q.forEach((f, i) => setTimeout(f, i * 400)); }
 
 /* ================= XLSX WRITER (no library) ================= */
@@ -871,7 +877,7 @@ const ROLES = {
   perviz: {name:'Klininq şöbəsi', who:'Pərviz', desc:'Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbə qrafiki',
            views:['dash','shift','box','waste','log','set'], waste:['vaxti','emal','plastik'], groups:['klininq']},
   yaver:  {name:'Mühəndis xidməti', who:'Yavər', desc:'Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbə qrafiki',
-           views:['dash','shift','eq','flt','pm','log','set'], waste:[], groups:['mexanik']},
+           views:['dash','shift','gi','eq','flt','pm','log','set'], waste:[], groups:['mexanik']},
   sehriyar: {name:'Təhvil və satış', who:'Şəhriyar', desc:'İstismardan çıxan avadanlığın təhvil-qəbul aktı, metallom və materialların satışı (çəki, ədəd, şəkil)',
            views:['dash','acc','sale','log','set'], waste:[], groups:[]},
   istedad: {name:'Tikinti və təmir', who:'İstedad', desc:'Kosmetik təmir işlərinin qeydiyyatı və izlənməsi: sahə, iş, icraçı, status, şəkil',
@@ -963,7 +969,7 @@ async function idbSet(v){ try { const db = await idb(); await new Promise(res =>
 async function idbGet(){ try { const db = await idb(); return await new Promise(res => { const q = db.transaction('h').objectStore('h').get('file'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e) { return null; } }
 
 /* --- qeydlərin izlənməsi: hər qeydə dəyişmə vaxtı (_t), silinənlərə işarə (_del), jurnal (_log) --- */
-const SEC = [['rep','Təmir işləri'],['scrap.acc','Təhvil-qəbul'],['scrap.sales','Satış (metallom)'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['shifts','Növbə qrafiki'],['water','Su sayğacı'],['boxes','Boks yuma'],['waste.meiset','Məişət tullantısı'],['waste.vaxti','Vaxtı bitmiş məhsul'],['waste.emal','Təkrar emal'],['waste.plastik','Plastik qablar'],['waste.cirkab','Çirkab sular'],['waste.satis','Satış'],['vacation.records','Məzuniyyət'],['vacation.employees','İşçilər'],['vacation.bgWork','Bayram günü işi'],['holidays','Bayram təqvimi']];
+const SEC = [['rep','Təmir işləri'],['gi','Görülən işlər'],['scrap.acc','Təhvil-qəbul'],['scrap.sales','Satış (metallom)'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['shifts','Növbə qrafiki'],['water','Su sayğacı'],['boxes','Boks yuma'],['waste.meiset','Məişət tullantısı'],['waste.vaxti','Vaxtı bitmiş məhsul'],['waste.emal','Təkrar emal'],['waste.plastik','Plastik qablar'],['waste.cirkab','Çirkab sular'],['waste.satis','Satış'],['vacation.records','Məzuniyyət'],['vacation.employees','İşçilər'],['vacation.bgWork','Bayram günü işi'],['holidays','Bayram təqvimi']];
 const secOf = p => (SEC.find(([k]) => p.startsWith(k)) || [, p])[1];
 function idx(o){ const out = {}; walk(o, '', out, true); return out; }
 function walk(o, path, out, root){
@@ -974,7 +980,7 @@ function walk(o, path, out, root){
 }
 function descOf(r, path){
   const m = /months\.(\d{4}-\d{2})/.exec(path || '');
-  return [m ? monthName(m[1]) : '', r.date ? dShow(r.date) : '', r.yer ? r.yer + (r.is ? ' — ' + String(r.is).slice(0, 50) : '') : '', r.status && r.yer ? r.status : '', r.akt ? 'akt ' + r.akt : '', r.ad || '', r.unit || '', r.work || '', r.ceki ? r.ceki + ' kq' : '', r.alici || '', r.problem ? String(r.problem).slice(0, 60) : '', r.start ? dShow(r.start) + (r.days ? ` (${r.days} gün)` : '') : '', r.name || '', r.material || '', r.mehsul || '',
+  return [m ? monthName(m[1]) : '', r.date ? dShow(r.date) : '', r.yer ? r.yer + (r.is ? ' — ' + String(r.is).slice(0, 50) : '') : '', r.status && r.yer ? r.status : '', r.kat && r.is ? r.kat + ' — ' + String(r.is).slice(0, 60) : '', r.akt ? 'akt ' + r.akt : '', r.ad || '', r.unit || '', r.work || '', r.ceki ? r.ceki + ' kq' : '', r.alici || '', r.problem ? String(r.problem).slice(0, 60) : '', r.start ? dShow(r.start) + (r.days ? ` (${r.days} gün)` : '') : '', r.name || '', r.material || '', r.mehsul || '',
     r.reading != null && r.reading !== '' ? 'göstərici ' + r.reading : '', r.kg != null && r.kg !== '' ? r.kg + ' kg' : '', r.say != null && r.say !== '' && r.date ? r.say + ' ədəd' : '', r.goy != null && r.goy !== '' ? 'göy ' + r.goy : ''].filter(Boolean).join(' · ').slice(0, 140);
 }
 function stamp(){
@@ -1214,6 +1220,7 @@ function quickSheet(){
   if (v.includes('water')) q.push(['💧 Su sayğacı göstəricisi', 'addWater()']);
   if (v.includes('box')) q.push(['📦 Boks yuma — gündəlik', 'addBox()']);
   R().waste.forEach(t => q.push(['🗑 ' + WS[t].t, `sub.waste='${t}';addWaste()`]));
+  if (v.includes('gi')) q.push(['🛠 Görülən iş', 'addGi()']);
   if (v.includes('eq')) q.push(['🔧 Avadanlıq jurnalı', 'addEq()'], ['⚠ Yeni nasazlıq', 'addFlt()']);
   if (v.includes('vac')) q.push(['🏖 Məzuniyyət', 'addVac()']);
   if (v.includes('acc')) q.push(['📥 Təhvil-qəbul (avadanlıq)', 'addAcc()'], ['⚖ Satış (metallom və s.)', 'addSale()']);
@@ -1456,6 +1463,35 @@ function exportEng(){
       ...S.flt.rows.filter(r => r.status !== 'Bağlandı' || inMonth(r.date, M) || inMonth(r.closed || '', M)).map(r => [dShow(r.date), r.unit, r.problem, r.prio, r.status, r.who, dShow(r.closed), r.fix, r.parts])]},
     {name:'Planlı xidmət', widths:[20,34,12,12,12,12,16], rows:[['Avadanlıq','İş','Dövrilik','Son icra','Növbəti','Vəziyyət','Məsul'],
       ...S.pm.rows.map(r => [r.unit, r.work, r.period, dShow(r.last), dShow(pmNext(r)), pmState(r)[0], r.who])]}]);
+}
+
+/* --- Görülən işlər: gündəlik iş rejimi (kateqoriya və sərf olunan saat) --- */
+const GI_CAT = ['Təcili işlər','Texniki qulluq','Layihə üzrə əlavə','Digər'], GI_TAG = {'Təcili işlər':'bad','Texniki qulluq':'ok','Layihə üzrə əlavə':'info','Digər':'mute'};
+const GIF = () => [{k:'date',label:'Tarix',type:'date',req:true},{k:'is',label:'Görülən iş',type:'textarea',req:true},{k:'kat',label:'Kateqoriya',type:'select',opts:GI_CAT},
+  {k:'saat',label:'Sərf olunan zaman (saat)',type:'num'},{k:'who',label:'İcraçı',type:'list',opts:() => [...new Set([...people(), ...S.gi.rows.map(r => r.who).filter(Boolean)])]},{k:'qeyd',label:'Qeyd'},{...FOTO, label:'İşin şəkilləri'}];
+function giStats(ym){
+  const rows = S.gi.rows.filter(r => inMonth(r.date, ym)), by = {}; GI_CAT.forEach(k => by[k] = 0);
+  rows.forEach(r => { const k = GI_CAT.includes(r.kat) ? r.kat : 'Digər'; by[k] += num(r.saat) || 0; });
+  const total = Object.values(by).reduce((a, b) => a + b, 0);
+  return {rows, by, total, pct: k => total ? fmt(by[k] / total * 100, 1) + '%' : '—', last: S.gi.rows.map(r => r.date).filter(Boolean).sort().pop()};
+}
+function addGi(){ modal('Görülən iş — yeni qeyd', GIF(), {date: todayISO(), kat:'Təcili işlər'}, v => S.gi.rows.push({id:uid(), ...v})); }
+function rGi(){
+  const g = giStats(M), f = sub.giK || 'Hamısı';
+  const rows = g.rows.filter(r => f === 'Hamısı' || r.kat === f).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  let h = `<h2>Görülən işlər</h2><p class="sub">${monthName(M)} — gündəlik iş rejimi: cəmi ${fmt(g.total)} saat, ${new Set(g.rows.map(r => r.date)).size} gün</p>` + cardsHtml(GI_CAT.map(k => ({k, v:fmt(g.by[k], 1) + ' saat', s:g.pct(k), color:k === 'Təcili işlər' && g.by[k] > g.total / 2 ? 'var(--warn)' : ''})));
+  h += `<div class="row noprint"><button class="btn p" onclick="addGi()">+ Yeni iş</button><button class="btn" onclick="exportGi()">Excel-ə ixrac</button><button class="btn" onclick="window.print()">Çap et</button>
+    <select onchange="sub.giK=this.value;render()">${['Hamısı', ...GI_CAT].map(x => `<option ${x === f ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
+  h += table([{label:'Tarix',f:r => dShow(r.date)},{k:'is',label:'Görülən iş'},{label:'Kateqoriya',html:1,f:r => `<span class="tag ${GI_TAG[r.kat] || 'mute'}">${esc(r.kat || '—')}</span>`},
+    {label:'Saat',n:1,f:r => fmt(num(r.saat), 1)},{label:'Günün %-i',n:1,f:r => num(r.saat) ? fmt(num(r.saat) / 8 * 100, 1) + '%' : ''},{k:'who',label:'İcraçı'},{k:'qeyd',label:'Qeyd'},phCol],
+    rows, r => modal('Görülən iş', GIF(), r, v => Object.assign(r, v), () => S.gi.rows = S.gi.rows.filter(x => x !== r)));
+  $('#main').innerHTML = h;
+}
+function exportGi(){
+  const g = giStats(M), rows = g.rows.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  xlsx(`Gorulen_isler_${M}.xlsx`, [{name:'Görülən işlər', widths:[12,70,20,10,10,18,24], rows:[['GÜNDƏLİK İŞ REJİMİ — ' + monthName(M)],['Tarix','Gündəlik görülən işlər','Kateqoriya','Saat','Faiz (%)','İcraçı','Qeyd'],
+    ...rows.map(r => [dShow(r.date), r.is, r.kat, num(r.saat), num(r.saat) ? num(r.saat) / 8 * 100 : '', r.who, r.qeyd]),
+    [''],['','Kateqoriya üzrə cəmi','','Saat','Faiz (%)'], ...GI_CAT.map(k => ['', k, '', g.by[k], g.total ? Math.round(g.by[k] / g.total * 1000) / 10 : '']), ['', 'Cəmi', '', g.total, g.total ? 100 : '']]}]);
 }
 
 /* ================= DƏYİŞİKLİK JURNALI ================= */
