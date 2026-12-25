@@ -1,5 +1,5 @@
 /**
- * AZZA Əməliyyat Paneli — bulud bazası (Google Apps Script), v4: şöbələr + rəhbər + şəkillər + onlayn vəziyyət və söndürmə
+ * AZZA Əməliyyat Paneli — bulud bazası (Google Apps Script), v4: şöbələr + rəhbər + şəkillər + onlayn vəziyyət və söndürmə, v5: rəhbərin bağlı bazası
  *
  * Hər şöbənin ayrıca bazası (Google Drive-da ayrıca JSON faylı) və öz açarı var:
  *   db=asif    — Mühafizə xidməti (Asif)
@@ -7,6 +7,7 @@
  *   db=yaver   — Mühəndis xidməti (Yavər)
  *   db=sehriyar — Təhvil və satış (Şəhriyar)
  *   db=istedad  — Tikinti və təmir (İstedad)
+ *   db=rehber  — məzuniyyət və bayram günləri uçotu: YALNIZ rəhbər açarı ilə açılır
  * Rəhbər açarı (VIEW_KEY) bütün bazaları oxuya və hamısına YAZA bilər (tam icazə).
  * Rəhbər şöbəni söndürə və ya tək bir cihazı ayıra bilər (action=ctl) — bağlı olana server məlumat vermir.
  * db parametri olmayan köhnə panel faylı avtomatik "asif" bazasına yazır.
@@ -24,7 +25,10 @@ const KEYS = {
 };
 const VIEW_KEY = 'REHBER_ACARI';
 
-function db_(p) { const d = String((p && p.db) || 'asif'); return KEYS[d] ? d : null; }
+const PRIV = 'rehber';
+function db_(p) { const d = String((p && p.db) || 'asif'); return KEYS[d] || d === PRIV ? d : null; }
+// Şöbə açarı yalnız öz bazasını açır; bağlı baza yalnız rəhbər açarı ilə açılır
+function auth_(db, k) { k = String(k || ''); return !!k && (k === VIEW_KEY || (!!KEYS[db] && k === KEYS[db])); }
 function pk_(db, k) { return db + '_' + k; }
 
 function file_(db) {
@@ -57,7 +61,7 @@ function doGet(e) {
   const db = db_(e.parameter);
   if (!db) return out_({ error: 'Baza tapılmadı' });
   const key = e.parameter.key || '';
-  if (key !== KEYS[db] && key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
+  if (!auth_(db, key)) return out_({ error: 'Açar səhvdir' });
   if (key !== VIEW_KEY) { const x = gate_(db, e.parameter); if (x) return out_(x); }
   if (e.parameter.action === 'photo') return photoGet_(db, e.parameter.id);
   const m = meta_(db);
@@ -70,7 +74,7 @@ function doPost(e) {
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'Səhv sorğu' }); }
   const db = db_(b);
   if (!db) return out_({ error: 'Baza tapılmadı' });
-  if (b.key !== KEYS[db] && b.key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
+  if (!auth_(db, b.key)) return out_({ error: 'Açar səhvdir' });
   if (b.action === 'ctl') return ctl_(db, b);
   if (b.key !== VIEW_KEY) { const x = gate_(db, b); if (x) return out_(x); }
   if (b.action === 'photo') return photoSave_(db, b);
@@ -82,7 +86,7 @@ function doPost(e) {
     // Başqa kompüter bu arada yazıbsa — onun versiyasını qaytar, panel birləşdirib təkrar göndərəcək
     if (cur && b.baseRev !== cur) return out_({ conflict: true, rev: cur, data: read_(db) });
     const d = b.data;
-    if (!d || !d.shifts || !d.water) return out_({ error: 'Məlumat natamamdır' });
+    if (!d || (db === PRIV ? !Array.isArray(d.emps) : (!d.shifts || !d.water))) return out_({ error: 'Məlumat natamamdır' });
     file_(db).setContent(JSON.stringify(d));
     const o = {}; o[pk_(db, 'rev')] = String(d._rev); o[pk_(db, 'at')] = String(d._at || Date.now()); o[pk_(db, 'by')] = String(d._by || '');
     p.setProperties(o);
@@ -132,7 +136,7 @@ function status_(key) {
   return out_({ ok: true, now: Date.now(), deps: deps });
 }
 function ctl_(db, b) {
-  if (b.key !== VIEW_KEY) return out_({ error: 'Bu əməliyyat yalnız rəhbər üçündür' });
+  if (b.key !== VIEW_KEY || !KEYS[db]) return out_({ error: 'Bu əməliyyat yalnız rəhbər üçündür' });
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const p = PropertiesService.getScriptProperties(), id = did_(b.dev), cut = json_(p.getProperty(pk_(db, 'cut')), {});

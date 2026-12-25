@@ -134,6 +134,7 @@ input[type=search]{min-width:220px}
 .devrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0 0;font-size:14px}
 #lock{position:fixed;inset:0;z-index:95;background:#14335a;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
 #lock>div{max-width:440px} #lock h2{color:#fff;margin:10px 0}
+.hrl{margin:4px 0 12px;font-size:13px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -268,6 +269,7 @@ function load(){
 }
 let saveOk = true;
 function save(silent){
+  if (view === 'hr' && REHBER()) { if (HR) hrPush(); return; }
   if (RO()) { try { const o = localStorage.getItem(LSK()); if (o) { S = JSON.parse(o); ensure(); if (REHBER()) DBS[DEP] = S; } } catch(e) {} if (!silent) toast('Baxış rejimi — dəyişiklik saxlanılmır'); return; }
   stamp(); if (REHBER()) DIRTY[DEP] = true; if (!silent) { dirty = true; CFG.dirty = true; saveCfg(); clearTimeout(save._t); save._t = setTimeout(() => syncNow(), 700); }
   try { localStorage.setItem(LSK(), JSON.stringify(S)); saveOk = true;
@@ -284,8 +286,9 @@ function nav(){
   let h = '';
   if (!CFG.role) { $('#nav').innerHTML = b('role', 'Panel seçimi', true); return; }
   if (REHBER()) {
-    h += `<div class="deps">${b('all', 'Ümumi baxış', view === 'all', `goDep('all')`)}${DEPS.map(d => b(d, ROLES[d].name + (DSYNC[d] && DSYNC[d].err ? ' ⚠' : ''), view !== 'all' && view !== 'set' && DEP === d, `goDep('${d}')`)).join('')}</div>`;
-    if (view !== 'all' && view !== 'set') h += VIEWS.filter(([k]) => R().views.includes(k) && k !== 'set').map(([k,l]) => b(k, l, k === view)).join('');
+    h += `<div class="deps">${b('all', 'Ümumi baxış', view === 'all', `goDep('all')`)}${DEPS.map(d => b(d, ROLES[d].name + (DSYNC[d] && DSYNC[d].err ? ' ⚠' : ''), !['all','set','hr'].includes(view) && DEP === d, `goDep('${d}')`)).join('')}</div>`;
+    if (!['all','set','hr'].includes(view)) h += VIEWS.filter(([k]) => R().views.includes(k) && k !== 'set').map(([k,l]) => b(k, l, k === view)).join('');
+    if (CFG.admin) h += '<div class="sep"></div>' + b('hr', '🔒 Məzuniyyət və BG', view === 'hr');
     h += '<div class="sep"></div>' + b('set', 'Ayarlar', view === 'set');
   } else h += VIEWS.filter(([k]) => R().views.includes(k)).map(([k,l]) => b(k, l, k === view)).join('');
   $('#nav').innerHTML = h;
@@ -294,13 +297,14 @@ function go(k){ view = k; render(); }
 function goDep(k){ if (k === 'all') view = 'all'; else { DEP = k; S = DBS[k] || (DBS[k] = seedState(k)); base = idx(S); if (!R().views.includes(view) || view === 'set') view = 'dash'; } render(); }
 function render(){ document.body.classList.toggle('ro', RO());
   $('header h1').textContent = !CFG.role ? 'AZZA Qida Fabriki — Əməliyyat Paneli' : REHBER() ? (CFG.admin ? 'AZZA — Rəhbər paneli' : 'AZZA — Rəhbər paneli (baxış)') : 'AZZA — ' + R().name;
-  if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && view !== 'all' && view !== 'set' && !R().views.includes(view)) view = 'dash';
-  if (!['all','role','set'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
-  const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO()) ? 'none' : '';
-  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, gi:rGi, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, log:rLog, set:rSet})[view]();
+  if (view === 'hr' && !(REHBER() && CFG.admin)) view = REHBER() ? 'all' : 'dash';
+  if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && !['all','set','hr'].includes(view) && !R().views.includes(view)) view = 'dash';
+  if (!['all','role','set','hr'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
+  const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO() || view === 'hr') ? 'none' : '';
+  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, gi:rGi, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, log:rLog, hr:rHr, set:rSet})[view]();
   drawLock();
-  if (RO() && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
-  else if (REHBER() && CFG.admin && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar" style="background:#e3edfb;border-color:#b9cdf0">✏ <b>${esc(R().name)}</b> — rəhbər redaktəsi: dəyişikliklər ${esc(R().who)} ilə ortaq bazaya yazılır${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
+  if (RO() && !['set','all','role','hr'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
+  else if (REHBER() && CFG.admin && !['set','all','role','hr'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar" style="background:#e3edfb;border-color:#b9cdf0">✏ <b>${esc(R().name)}</b> — rəhbər redaktəsi: dəyişikliklər ${esc(R().who)} ilə ortaq bazaya yazılır${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   setSync(); }
 
 /* ---------- generic modal form ---------- */
@@ -825,6 +829,199 @@ function rAll(){
   $('#main').innerHTML = h;
 }
 
+/* ================= MƏZUNİYYƏT VƏ BAYRAM GÜNLƏRİ — yalnız rəhbər (bağlı baza: db=rehber) ================= */
+const HRDB = 'rehber';
+let HR = null, HRREV = null, HRSTATE = '', HRDIRTY = false, HRBUSY = false, HRC = null;
+const hrNew = () => ({emps:[], leave:[], credits:[], bg:[], hol:[], undo:[], skip:[], alias:{}, shifts:{months:{}}, openingDate:'2026-10-31', autoFrom:'2026-12-01', _del:{}});
+const LT = ['İllik (hesabdan çıxılır)', 'Təhsil', 'Ödənişsiz', 'Digər'];
+const isAnnual = r => !r.type || r.type.startsWith('İllik');
+async function hrLoad(){
+  if (!REHBER() || !CFG.admin || !CFG.key || HRBUSY || HRDIRTY) return;
+  try { const m = await rehberGet(HRDB, true);
+    if (HR && m.rev === HRREV) { HRSTATE = ''; return; }
+    const j = m.rev ? await rehberGet(HRDB, false) : {data:null, rev:null};
+    if (HRDIRTY || HRBUSY) return;
+    HR = {...hrNew(), ...(j.data || {})}; HRREV = j.rev; HRSTATE = ''; if (view === 'hr') safeRender(); else nav();
+  } catch(e) { HRSTATE = netMsg(e); if (view === 'hr' && !HR) safeRender(); }
+}
+function hrPush(){ HRDIRTY = true; HRC = null; clearTimeout(hrPush._t); hrPush._t = setTimeout(hrSave, 500); }
+async function hrSave(){
+  if (HRBUSY) { hrPush(); return; } HRBUSY = true;
+  try {
+    for (let i = 0; i < 4; i++) {
+      HRDIRTY = false; HR._rev = uid(); HR._at = Date.now(); HR._by = CFG.device || 'Fərid';
+      const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, db:HRDB, baseRev:HRREV, data:HR})});
+      const j = await r.json(); if (j.error) throw new Error(j.error);
+      if (j.ok) { HRREV = j.rev; HRSTATE = ''; hrMsg('Yadda saxlanıldı ' + new Date().toLocaleTimeString('az-AZ', {hour:'2-digit', minute:'2-digit'})); break; }
+      if (j.conflict) { if (j.data) { HR = {...hrNew(), ...mergeAll(HR, j.data)}; HRC = null; if (view === 'hr') safeRender(); } HRREV = j.rev; }
+      if (i === 3) throw new Error('Bulud məşğuldur');
+    }
+  } catch(e) { HRDIRTY = true; HRSTATE = 'Hələ buluda yazılmayıb: ' + netMsg(e); hrMsg('⚠ ' + HRSTATE); clearTimeout(hrPush._t); hrPush._t = setTimeout(hrSave, 15000); }
+  HRBUSY = false;
+}
+const hrMsg = t => { const el = $('#saved'); if (el) el.textContent = t; };
+window.addEventListener('beforeunload', e => { if (HRDIRTY || HRBUSY) { e.preventDefault(); e.returnValue = ''; } });
+const hrT = r => (r._t = Date.now(), r);
+const hrAdd = (l, r) => { r = hrT({id:uid(), ...r}); HR[l].push(r); return r; };
+const hrDel = (l, id) => { HR[l] = HR[l].filter(x => x.id !== id); HR._del[id] = Date.now(); };
+/* eyni adam fərqli vərəqdə fərqli yazılır (ata adı, "oğlu") — ilk iki sözə görə tanınır */
+const hrKey = n => { const p = String(n || '').toLocaleLowerCase('az').replace(/[^\p{L}\s]/gu, ' ').trim().split(/\s+/).slice(0, 2).join(' '); return (HR && HR.alias[p]) || p; };
+const hrShort = n => String(n || '').replace(/\s+(oğlu|qızı)$/i, '');
+/* bayram günləri məzuniyyət günü sayılmır — məzuniyyət həmin qədər uzanır */
+const hrIsHol = d => HR.hol.some(h => h.on !== false && h.date === d);
+function hrEnd(r){ let n = Math.round(num(r.days) || 0), d = r.start; if (!d || n < 1 || n > 400) return ''; for (;;) { if (!hrIsHol(d)) n--; if (!n) return d; d = addDays(d, 1); } }
+const hrSpan = r => { const e = hrEnd(r), o = []; for (let d = r.start; e && d <= e; d = addDays(d, 1)) o.push(d); return o; };
+const ymd = (ym, i) => ym + '-' + pad(i + 1);
+
+/* bütün şöbələrin qrafikləri + hesab */
+function hrCalc(){
+  if (HRC) return HRC;
+  const td = todayISO(), P = new Map(), od = HR.openingDate;
+  const get = (k, name) => { let p = P.get(k); if (!p) P.set(k, p = {k, name, e:null, days:{}, dep:'', plus:[], minus:[], plan:[], recs:[], sched:false}); return p; };
+  HR.emps.forEach(e => { const p = get(hrKey(e.name), e.name); p.e = e; p.name = e.name; p.dep = e.group || ''; });
+  for (const [src, st] of [...DEPS.map(d => [d, DBS[d]]), [HRDB, HR]]) for (const [ym, md] of Object.entries((st && st.shifts && st.shifts.months) || {})) {
+    if (ym < od.slice(0, 7)) continue;
+    for (const g of md.groups || []) for (const e of g.emps || []) {
+      const p = get(hrKey(e.name), e.name); if (ym >= HR.autoFrom.slice(0, 7)) p.sched = true; if (!p.dep) p.dep = g.name;
+      for (let i = 0; i < daysIn(ym); i++) { const c = (e.codes || [])[i] || ''; (p.days[ymd(ym, i)] = p.days[ymd(ym, i)] || []).push({c, work: c !== 'BG' && c in g.codes && +g.codes[c] > 0, src, ym, i, e, g}); }
+    }
+  }
+  const hol = HR.hol.filter(h => h.on !== false && h.date >= HR.autoFrom);
+  for (const p of P.values()) {
+    HR.bg.filter(b => hrKey(b.name) === p.k).forEach(b => (b.op === '-' ? p.minus : p.plus).push({date:b.date, n:num(b.days) || 1, t:b.note || (b.op === '-' ? 'əl ilə' : 'əl ilə'), rec:b}));
+    hol.forEach(h => { const w = (p.days[h.date] || []).find(x => x.work); if (w) (h.date <= td ? p.plus : p.plan).push({date:h.date, n:1, t:`${h.name} · ${w.c} növbəsi`, auto:1}); });
+    Object.entries(p.days).forEach(([d, l]) => { if (d >= HR.autoFrom && l.some(x => x.c === 'BG')) p.minus.push({date:d, n:1, t:'qrafikdə BG', auto:1}); });
+    [p.plus, p.minus, p.plan].forEach(l => l.sort((a, b) => a.date.localeCompare(b.date)));
+    p.bgp = sum(p.plus, x => x.n); p.bgm = sum(p.minus, x => x.n); p.bg = p.bgp - p.bgm;
+    p.recs = HR.leave.filter(r => hrKey(r.name) === p.k).sort((a, b) => a.start.localeCompare(b.start));
+    const op = p.e ? num(p.e.opening) : null; p.cred = sum(HR.credits.filter(c => hrKey(c.name) === p.k), c => c.days);
+    p.used = sum(p.recs.filter(r => r.start > od && isAnnual(r)), r => r.days);
+    p.bal = op == null && !p.cred ? null : (op || 0) + p.cred - p.used;
+    p.now = p.recs.find(r => r.start <= td && hrEnd(r) >= td); p.last = p.recs[p.recs.length - 1];
+    // qrafikdə M var, amma uçotda yoxdur
+    const cov = d => p.recs.some(r => r.start <= d && hrEnd(r) >= d); p.pend = []; let cur = null;
+    Object.keys(p.days).sort().forEach(d => { if (d <= od || !p.days[d].some(x => x.c === 'M') || cov(d)) { return; } if (cur && addDays(cur.end, 1) === d) { cur.end = d; cur.days += hrIsHol(d) ? 0 : 1; } else p.pend.push(cur = {start:d, end:d, days:hrIsHol(d) ? 0 : 1, p}); });
+    p.pend = p.pend.filter(x => x.days && !HR.skip.some(s => s.id === 'skip|' + p.k + '|' + x.start));
+    // yeni iş ili
+    p.ann = null; if (p.e && !p.e.arch && p.e.hired && num(p.e.annual)) for (let y = +od.slice(0, 4); y <= +td.slice(0, 4); y++) { const d = y + p.e.hired.slice(4); if (y > +p.e.hired.slice(0, 4) && d > od && d <= td && !HR.credits.some(c => hrKey(c.name) === p.k && c.date === d)) p.ann = d; }
+  }
+  const L = [...P.values()].sort((a, b) => a.name.localeCompare(b.name, 'az'));
+  return HRC = {L, by:P, live:L.filter(p => !(p.e && p.e.arch)), pend:L.flatMap(p => p.pend), ann:L.filter(p => p.ann)};
+}
+
+/* qrafikə kod yazmaq (həmin şöbənin bazasına) və geri almaq */
+function hrPlace(p, d){ const l = (p && p.days[d]) || []; return l.find(x => x.work) || l[0] || null; }
+function hrWrite(p, dates, code){
+  let n = 0; const T = new Set();
+  dates.forEach(d => { const x = hrPlace(p, d); if (!x || x.c === code) return; while (x.e.codes.length < x.i) x.e.codes.push('');
+    const id = 'u|' + p.k + '|' + d, u = HR.undo.find(q => q.id === id); if (u) { if (u.off) { u.old = x.c; u.off = false; } hrT(u); } else HR.undo.push(hrT({id, old:x.c}));
+    x.e.codes[x.i] = code; if (code === 'BG' && !('BG' in x.g.codes)) { x.g.codes.BG = 0; x.g._t = Date.now(); } hrMark(x, p, d, code, T); n++; });
+  hrFlush(T); return n;
+}
+function hrRestore(p, dates, code){
+  const T = new Set(); dates.forEach(d => { const x = ((p && p.days[d]) || []).find(q => q.c === code); if (!x) return; const u = HR.undo.find(q => q.id === 'u|' + p.k + '|' + d && !q.off);
+    x.e.codes[x.i] = u ? u.old : ''; if (u) { u.off = true; hrT(u); } hrMark(x, p, d, x.e.codes[x.i] || 'boş', T); }); hrFlush(T);
+}
+function hrMark(x, p, d, code, T){ x.e._t = Date.now(); if (x.src === HRDB) return; const st = DBS[x.src]; (st._log = st._log || []).push({t:Date.now(), by:(CFG.device || 'Fərid') + ' (rəhbər)', sec:'Növbə qrafiki', act:'dəyişdi', d:`${monthName(x.ym)} · ${hrShort(p.name)} · ${dShow(d)} → ${code}`, id:x.e.id}); T.add(x.src); }
+function hrFlush(T){ if (!T.size) return; T.forEach(d => DIRTY[d] = true); if (T.has(DEP)) base = idx(S); dirty = true; clearTimeout(save._t); save._t = setTimeout(() => syncNow(), 700); }
+const range = (s, n) => Array.from({length:Math.max(0, Math.round(n) || 0)}, (_, i) => addDays(s, i));
+const hrNames = () => hrCalc().live.map(p => p.name);
+const hrP = n => hrCalc().by.get(hrKey(n));
+
+function hrGiveBG(name){
+  const o = hrNames(); modal('Bayram günü (BG) ver', [{k:'name',label:'İşçi',type:'list',opts:o,req:true},{k:'date',label:'Tarix',type:'date',req:true},{k:'days',label:'Ardıcıl gün sayı',type:'num',req:true},
+    {k:'bal',label:'İndi qalığı',calc:v => { const p = hrP(v.name); return p ? fmt(p.bg) + ' gün' : '—'; }},{k:'aft',label:'Veriləndən sonra',calc:v => { const p = hrP(v.name); return p ? fmt(p.bg - (num(v.days) || 0)) + ' gün' : '—'; }}],
+    {name:name || '', date:addDays(todayISO(), 1), days:1}, async v => {
+      const p = hrP(v.name); if (!p || !(v.days >= 1)) return note('İşçini siyahıdan seçin');
+      const ds = range(v.date, v.days), has = ds.filter(d => p.minus.some(m => m.date === d)); if (has.length) return note('Bu gün üçün BG artıq verilib: ' + has.map(dShow).join(', '));
+      const info = ds.map(d => { const x = hrPlace(p, d); return dShow(d) + ' — ' + (!x ? 'qrafik yoxdur, uçota əl ilə yazılacaq' : x.work ? `qrafikdə ${x.c} → BG` : x.c === 'M' ? 'məzuniyyətdədir!' : 'onsuz da istirahət günüdür!'); });
+      if (!(await ask(`${hrShort(p.name)}\n${info.join('\n')}\n\nQalıq: ${p.bg} → ${p.bg - ds.length} gün${p.bg - ds.length < 0 ? '\n⚠ Qalıq mənfi olacaq.' : ''}\n\nTəsdiq edilsin?`, 'BG ver', false))) return;
+      HRC = null; const q = hrP(v.name), m = ds.filter(d => !hrPlace(q, d)); m.forEach(d => hrAdd('bg', {name:p.name, op:'-', date:d, days:1, note:'verildi'}));
+      hrWrite(q, ds.filter(d => hrPlace(q, d)), 'BG'); hrPush(); render(); toast(`${ds.length} gün BG verildi və qalıqdan çıxıldı`);
+    });
+}
+function hrGiveLeave(d0, ex){
+  d0 = d0 || {}; const o = ex ? [ex.name] : hrNames(), p0 = ex ? (hrP(ex.name) || {}) : null;
+  modal(ex ? 'Məzuniyyət qeydi' : 'Məzuniyyət ver', [{k:'name',label:'İşçi',type:ex ? 'select' : 'list',opts:o,req:true},{k:'type',label:'Növü',type:'select',opts:LT},{k:'start',label:'Başlama tarixi',type:'date',req:true},{k:'days',label:'Gün sayı',type:'num',req:true},
+    {k:'end',label:'Son gün',calc:v => { const b = hrSpan(v).filter(hrIsHol).length; return dShow(hrEnd(v)) + (b ? ` (${b} bayram günü sayılmır)` : ''); }},{k:'ret',label:'İşə çıxış',calc:v => hrEnd(v) ? dShow(addDays(hrEnd(v), 1)) : ''},
+    {k:'bal',label:'Qalıq',calc:v => { const p = hrP(v.name); if (!p) return '—'; if (p.bal == null) return 'qalıq yazılmayıb'; const b = p.bal + (ex && isAnnual(ex) && ex.start > HR.openingDate ? ex.days : 0), a = isAnnual(v) && v.start > HR.openingDate ? num(v.days) || 0 : 0; return `${fmt(b, b % 1 ? 2 : 0)} → ${fmt(b - a, (b - a) % 1 ? 2 : 0)} gün`; }},
+    {k:'year',label:'Məzuniyyət ili'},{k:'note',label:'Qeyd'},...(ex ? [] : [{k:'m',label:'Növbə qrafikinə M yaz',type:'select',opts:['Hə','Yox']}])],
+    ex || {type:LT[0], start:todayISO(), days:14, m:'Hə', ...d0}, async v => {
+      const p = hrP(v.name); if (!p || !(v.days >= 1)) return note('İşçini siyahıdan seçin və gün sayını yazın');
+      if (ex) { Object.assign(ex, v); hrT(ex); hrPush(); render(); return; }
+      const ov = p.recs.find(r => r.start <= hrEnd(v) && hrEnd(r) >= v.start); if (ov) return note(`Bu tarixlərdə artıq məzuniyyət var: ${dShow(ov.start)} – ${dShow(hrEnd(ov))}`);
+      const wr = v.m !== 'Yox', w = hrSpan(v).filter(d => { const x = hrPlace(p, d); return x && x.work; }), left = p.bal == null ? null : p.bal - (isAnnual(v) ? v.days : 0);
+      if (!(await ask(`${hrShort(p.name)}\n${dShow(v.start)} – ${dShow(hrEnd(v))} · ${v.days} gün · ${v.type}${left == null ? '\nBu işçinin açılış qalığı yazılmayıb.' : `\nQalıq: ${fmt(p.bal, p.bal % 1 ? 2 : 0)} → ${fmt(left, left % 1 ? 2 : 0)} gün`}${left != null && left < 0 ? '\n⚠ Qalıq mənfi olacaq.' : ''}${wr && w.length ? `\nQrafikdə ${w.length} növbəsi M ilə əvəz olunacaq — yerinə adam qoymaq lazımdır.` : ''}\n\nTəsdiq edilsin?`, 'Məzuniyyət ver', false))) return;
+      const {m, bal, end, ret, ...rec} = v; HRC = null; const q = hrP(v.name); hrAdd('leave', {...rec, name:p.name}); if (wr) hrWrite(q, hrSpan(v).filter(d => hrPlace(q, d)), 'M'); hrPush(); render(); toast(isAnnual(v) ? `${v.days} gün qalıqdan çıxıldı` : 'Yazıldı (qalıqdan çıxılmır)');
+    }, ex ? () => { hrDel('leave', ex.id); hrRestore(p0, hrSpan(ex).filter(d => HR.undo.some(u => u.id === 'u|' + p0.k + '|' + d && !u.off)), 'M'); } : null);
+}
+function hrEmp(k){ const p = hrCalc().by.get(k), e = p.e;
+  modal('İşçi', [{k:'name',label:'Ad, soyad, ata adı',req:true},{k:'group',label:'Qrup',type:'list',opts:[...new Set(HR.emps.map(x => x.group))]},{k:'role',label:'Vəzifə'},{k:'hired',label:'İşə qəbul tarixi',type:'date'},{k:'annual',label:'İllik hüquq (gün)',type:'num'},{k:'opening',label:`${dShow(HR.openingDate)} tarixinə qalıq`,type:'num'},{k:'st',label:'Vəziyyət',type:'select',opts:['İşləyir','İşdən çıxıb']}],
+    {...(e || {name:p.name, group:p.dep}), st:e && e.arch ? 'İşdən çıxıb' : 'İşləyir'}, v => { const {st, ...x} = v; x.arch = st !== 'İşləyir'; if (e) { if (e.name !== x.name) ['leave','credits','bg'].forEach(l => HR[l].forEach(r => { if (hrKey(r.name) === k) { r.name = x.name; hrT(r); } })); Object.assign(e, x); hrT(e); } else hrAdd('emps', x); }); }
+function hrBgRec(b){ modal('BG qeydi (əl ilə)', [{k:'name',label:'İşçi',type:'list',opts:hrNames(),req:true},{k:'op2',label:'Əməliyyat',type:'select',opts:['Qazanıb (+)','Verilib (−)']},{k:'date',label:'Tarix',type:'date',req:true},{k:'days',label:'Gün sayı',type:'num',req:true},{k:'note',label:'Qeyd'}],
+  b ? {...b, op2:b.op === '-' ? 'Verilib (−)' : 'Qazanıb (+)'} : {date:todayISO(), days:1}, v => { const {op2, ...x} = v; x.op = op2.startsWith('V') ? '-' : '+'; const p = hrP(x.name); if (!p) return note('İşçini siyahıdan seçin'); x.name = p.name; if (b) { Object.assign(b, x); hrT(b); } else hrAdd('bg', x); }, b ? () => hrDel('bg', b.id) : null); }
+function hrBgUndo(k, d){ const p = hrCalc().by.get(k), x = p.minus.find(m => m.date === d); ask(`${hrShort(p.name)} — ${dShow(d)} BG geri alınsın? Qalığa 1 gün qayıdacaq${x && x.auto ? ', qrafikdə əvvəlki növbə bərpa olunacaq' : ''}.`, 'Geri al').then(ok => { if (!ok) return; if (x.auto) hrRestore(p, [d], 'BG'); else hrDel('bg', x.rec.id); document.querySelectorAll('.modal-bg').forEach(m => m.remove()); hrPush(); render(); }); }
+function hrCard(k){
+  const p = hrCalc().by.get(k), bg = document.createElement('div'); bg.className = 'modal-bg';
+  const li = (l, f) => l.length ? l.map(f).join('') : '<div class="muted">—</div>';
+  bg.innerHTML = `<div class="modal"><h3>${esc(hrShort(p.name))}</h3><div class="cards" style="margin-bottom:10px"><div class="card"><div class="k">BG qalığı</div><div class="v">${fmt(p.bg)}</div></div><div class="card"><div class="k">Məzuniyyət qalığı</div><div class="v">${p.bal == null ? '—' : fmt(p.bal, p.bal % 1 ? 2 : 0)}</div></div></div>
+    <b>Bayramda işləyib (${p.bgp})</b><div class="hrl">${li(p.plus, x => `<div>+${x.n} · ${dShow(x.date)} <span class="muted">${esc(x.t)}</span>${x.rec ? ` <a href="#" onclick="event.preventDefault();this.closest('.modal-bg').remove();hrBgRec(HR.bg.find(b=>b.id==='${esc(x.rec.id)}'))">düzəlt</a>` : ''}</div>`)}</div>
+    <b>Verilən BG (${p.bgm})</b><div class="hrl">${li(p.minus, x => `<div>−${x.n} · ${dShow(x.date)} <span class="muted">${esc(x.t)}</span> <a href="#" onclick="event.preventDefault();hrBgUndo('${esc(k)}','${x.date}')">geri al</a></div>`)}</div>
+    ${p.plan.length ? `<b>Gözlənilir (qrafikə görə işləyəcək)</b><div class="hrl">${p.plan.map(x => `<div>${dShow(x.date)} <span class="muted">${esc(x.t)}</span></div>`).join('')}</div>` : ''}
+    <b>Məzuniyyətlər</b><div class="hrl">${li([...p.recs].reverse().slice(0, 12), r => `<div>${dShow(r.start)} – ${dShow(hrEnd(r))} · ${r.days} gün <span class="muted">${esc([isAnnual(r) ? '' : r.type, r.year].filter(Boolean).join(' · '))}</span></div>`)}</div>
+    <div class="mfoot"><button class="btn" data-a="e">İşçi məlumatı</button><span class="sp"></span><button class="btn" data-a="x">Bağla</button><button class="btn" data-a="m">Məzuniyyət ver</button><button class="btn p" data-a="b">BG ver</button></div></div>`;
+  bg.onclick = ev => { const a = ev.target.dataset.a; if (ev.target === bg || a) bg.remove(); if (a === 'b') hrGiveBG(p.name); if (a === 'm') hrGiveLeave({name:p.name}); if (a === 'e') hrEmp(k); };
+  document.body.appendChild(bg);
+}
+function hrPendDo(i, how){ const x = hrCalc().pend[i]; if (!x) return;
+  if (how === 'skip') { ask('Bu günlər siyahıdan çıxarılsın? Qalığa təsir etməyəcək.', 'Çıxar', false).then(ok => { if (ok) { HR.skip.push(hrT({id:'skip|' + x.p.k + '|' + x.start})); hrPush(); render(); } }); return; }
+  if (how === 'other') return hrGiveLeave({name:x.p.name, start:x.start, days:x.days, type:LT[1], m:'Yox'});
+  hrAdd('leave', {name:x.p.name, type:LT[0], start:x.start, days:x.days, note:'qrafikdən'}); hrPush(); render(); toast(`${x.days} gün qalıqdan çıxıldı`); }
+function hrCredit(k){ const p = hrCalc().by.get(k); ask(`${hrShort(p.name)}: ${dShow(p.ann)} tarixindən yeni iş ili başlayıb. Qalığa ${p.e.annual} gün əlavə edilsin?`, 'Əlavə et', false).then(ok => { if (ok) { hrAdd('credits', {name:p.name, date:p.ann, days:num(p.e.annual)}); hrPush(); render(); } }); }
+function hrHol(id){ const h = HR.hol.find(x => x.id === id); h.on = h.on === false; hrT(h); hrPush(); render(); }
+
+function rHr(){
+  if (!HR) { $('#main').innerHTML = `<h2>🔒 Məzuniyyət və bayram günləri</h2><p class="sub">${HRSTATE ? '⚠ ' + esc(HRSTATE) : 'Yüklənir...'}</p>`; if (!HRBUSY) hrLoad(); return; }
+  HRC = null; const C = hrCalc(), t = sub.hr || 'bg', q = (sub.hq || '').toLocaleLowerCase('az'), gs = [...new Set(C.L.map(p => p.dep).filter(Boolean))].sort(), gf = sub.hg || '';
+  const td = todayISO(), arch = !!sub.harch, F = (arch ? C.L : C.live).filter(p => (!gf || p.dep === gf) && (!q || p.name.toLocaleLowerCase('az').includes(q)));
+  const nx = HR.hol.filter(h => h.on !== false && h.date >= td).sort((a, b) => a.date.localeCompare(b.date))[0], now = C.live.filter(p => p.now);
+  let h = `<h2>🔒 Məzuniyyət və bayram günləri</h2><p class="sub">Bu bölməni yalnız siz görürsünüz. Bütün şöbələrin növbə qrafiklərindən avtomatik hesablanır.${HRSTATE ? ' <b style="color:var(--bad)">⚠ ' + esc(HRSTATE) + '</b>' : ''}</p><div class="cards">
+    <div class="card"><div class="k">Verilməli BG (cəmi)</div><div class="v">${fmt(sum(C.live, p => Math.max(0, p.bg)))}</div><div class="s">${C.live.filter(p => p.bg > 0).length} işçi</div></div>
+    <div class="card"><div class="k">BG-si mənfi olan</div><div class="v" style="color:${C.live.some(p => p.bg < 0) ? 'var(--bad)' : 'var(--ok)'}">${C.live.filter(p => p.bg < 0).length}</div></div>
+    <div class="card"><div class="k">İndi məzuniyyətdə</div><div class="v">${now.length}</div><div class="s">${now.map(p => esc(p.name.split(' ').slice(0, 2).join(' '))).join(', ') || '—'}</div></div>
+    <div class="card"><div class="k">Növbəti bayram</div><div class="v" style="font-size:18px">${nx ? dShow(nx.date) : '—'}</div><div class="s">${nx ? esc(nx.name) : ''}</div></div></div>`;
+  const nb = C.pend.length + C.ann.length;
+  h += `<div class="tabs">${[['bg','Bayram günləri (BG)'],['mz','Məzuniyyət qalığı'],['rec','Verilən məzuniyyətlər'],['pend',`Qərar gözləyir${nb ? ` (${nb})` : ''}`],['hol','Bayram təqvimi']].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" onclick="sub.hr='${k}';render()">${l}</button>`).join('')}</div>`;
+  const bar = x => `<div class="row noprint"><input type="search" placeholder="Axtar..." value="${esc(sub.hq || '')}" oninput="sub.hq=this.value;rVacKeep()"><select onchange="sub.hg=this.value;render()"><option value="">Bütün qruplar</option>${gs.map(g => `<option ${g === gf ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>${x}<button class="btn" onclick="hrExport()">Excel</button></div>`;
+  if (t === 'bg') {
+    h += bar(`<button class="btn p" onclick="hrGiveBG()">BG ver</button><button class="btn" onclick="hrBgRec()">+ Əl ilə qeyd</button>`);
+    h += table([{label:'№',n:1,f:(r, i) => i + 1},{label:'İşçi',f:p => hrShort(p.name)},{label:'Qrup',f:p => p.dep},{label:'Bayramda işləyib',n:1,f:p => fmt(p.bgp)},{label:'Verilib',n:1,f:p => fmt(p.bgm)},{label:'QALIQ',n:1,html:1,f:p => `<b style="font-size:15px;color:${p.bg < 0 ? 'var(--bad)' : p.bg > 0 ? 'var(--ok)' : ''}">${fmt(p.bg)}</b>`},{label:'Gözlənilir',f:p => p.plan.filter(x => x.date <= addDays(td, 45)).map(x => dShow(x.date).slice(0, 5)).join(', ') || '—'},{label:'Son verilən',f:p => p.minus.length ? dShow(p.minus[p.minus.length - 1].date) : '—'},{label:'',html:1,f:p => `<button class="btn sm" onclick="event.stopPropagation();hrGiveBG(this.dataset.n)" data-n="${esc(p.name)}">BG ver</button>`}],
+      F.filter(p => p.e || p.sched).sort((a, b) => b.bg - a.bg || a.name.localeCompare(b.name, 'az')), p => hrCard(p.k), ['', '', 'Cəmi', sum(F, p => p.bgp), sum(F, p => p.bgm), sum(F, p => p.bg), '', '', '']);
+    h += `<p class="hint">Bayram günündə növbəsi olan işçiyə +1 yazılır (bayram keçəndən sonra). Qrafikə <b>BG</b> yazılan kimi −1 çıxılır, kim yazmasından asılı olmayaraq. ${dShow(HR.autoFrom)} tarixinə qədər olanlar Excel cədvəlindəndir. İşçinin üstünə basanda bütün günləri görünür.</p>`;
+  } else if (t === 'mz') {
+    h += bar(`<button class="btn p" onclick="hrGiveLeave()">Məzuniyyət ver</button><label class="hint"><input type="checkbox" ${arch ? 'checked' : ''} onchange="sub.harch=this.checked;render()"> işdən çıxanlar da</label>`);
+    h += table([{label:'№',n:1,f:(r, i) => i + 1},{label:'İşçi',f:p => hrShort(p.name)},{label:'Qrup',f:p => p.dep},{label:'İşə qəbul',f:p => p.e ? dShow(p.e.hired) : ''},{label:'İllik hüquq',n:1,f:p => p.e && num(p.e.annual) != null ? fmt(p.e.annual) : '—'},{label:'Açılış qalığı',n:1,f:p => p.e && num(p.e.opening) != null ? fmt(num(p.e.opening) + p.cred, (num(p.e.opening) + p.cred) % 1 ? 2 : 0) : '—'},{label:'İstifadə',n:1,f:p => fmt(p.used)},{label:'QALIQ',n:1,html:1,f:p => p.bal == null ? '<span class="tag warn">yazılmayıb</span>' : `<b style="font-size:15px;color:${p.bal < 0 ? 'var(--bad)' : p.bal >= 30 ? 'var(--warn)' : ''}">${fmt(p.bal, p.bal % 1 ? 2 : 0)}</b>`},{label:'Son məzuniyyət',f:p => p.last ? `${dShow(p.last.start)} (${p.last.days} gün)` : '—'},{label:'Vəziyyət',html:1,f:p => p.now ? `<span class="tag warn">Məzuniyyətdə · ${dShow(addDays(hrEnd(p.now), 1))} çıxır</span>` : p.e && p.e.arch ? '<span class="tag mute">işdən çıxıb</span>' : '<span class="tag ok">İşdə</span>'},{label:'',html:1,f:p => `<button class="btn sm" onclick="event.stopPropagation();hrGiveLeave({name:this.dataset.n})" data-n="${esc(p.name)}">Məzuniyyət ver</button>`}], F, p => hrCard(p.k));
+    h += `<p class="hint">Məzuniyyətə düşən bayram günləri sayılmır, məzuniyyət həmin qədər uzanır. Qalıq = ${dShow(HR.openingDate)} tarixinə olan qalıq + sonra əlavə olunan illik hüquq − sonra verilən illik məzuniyyət. Təhsil, ödənişsiz və digər növlər qalıqdan çıxılmır. 30 gün və çox — narıncı.</p>`;
+  } else if (t === 'rec') {
+    h += bar(`<button class="btn p" onclick="hrGiveLeave()">Məzuniyyət ver</button>`);
+    const R1 = HR.leave.filter(r => !q || r.name.toLocaleLowerCase('az').includes(q)).filter(r => !gf || (hrP(r.name) || {}).dep === gf).sort((a, b) => b.start.localeCompare(a.start));
+    h += table([{label:'İşçi',f:r => hrShort(r.name)},{label:'Növü',f:r => isAnnual(r) ? 'İllik' : r.type},{label:'Başlama',f:r => dShow(r.start)},{label:'Son gün',f:r => dShow(hrEnd(r))},{label:'Gün',n:1,f:r => fmt(r.days)},{label:'İşə çıxış',f:r => dShow(addDays(hrEnd(r), 1))},{k:'year',label:'Məz. ili'},{k:'note',label:'Qeyd'},{label:'',html:1,f:r => r.start <= td && hrEnd(r) >= td ? '<span class="tag warn">indi</span>' : r.start > td ? '<span class="tag mute">gələcək</span>' : ''}], R1, r => hrGiveLeave(null, r));
+  } else if (t === 'pend') {
+    h += `<div class="panel"><b>Qrafikdə M var, hesabdan çıxılmayıb</b><p class="hint">Növünü seçin: illik məzuniyyət qalıqdan çıxılır, təhsil, ödənişsiz və digər növlər çıxılmır.</p>${C.pend.map((x, i) => `<div class="presrow"><b>${esc(hrShort(x.p.name))}</b> <span class="muted">· ${dShow(x.start)} – ${dShow(x.end)} · ${x.days} gün · qalıq ${x.p.bal == null ? 'yazılmayıb' : fmt(x.p.bal, x.p.bal % 1 ? 2 : 0)}</span><div class="row" style="margin:8px 0 0"><button class="btn sm p" onclick="hrPendDo(${i},'annual')">İllik — ${x.days} gün çıx</button><button class="btn sm" onclick="hrPendDo(${i},'other')">Başqa növ</button><button class="btn sm" onclick="hrPendDo(${i},'skip')">Siyahıdan çıxar</button></div></div>`).join('') || '<p class="muted">Hamısı hesablanıb ✓</p>'}</div>`;
+    h += `<div class="panel"><b>Yeni iş ili başlayıb</b><p class="hint">İllik hüququ qalığa əlavə etmək üçün basın.</p>${C.ann.map(p => `<div class="presrow row" style="justify-content:space-between;align-items:center"><span><b>${esc(hrShort(p.name))}</b> <span class="muted">· ${dShow(p.ann)}</span></span><button class="btn sm p" onclick="hrCredit('${esc(p.k)}')">+${fmt(p.e.annual)} gün</button></div>`).join('') || '<p class="muted">Yoxdur ✓</p>'}</div>`;
+  } else {
+    h += `<div class="row noprint"><button class="btn p" onclick="modal('Bayram günü',[{k:'date',label:'Tarix',type:'date',req:true},{k:'name',label:'Adı',req:true}],{},v=>hrAdd('hol',{...v,on:true}))">+ Bayram günü</button></div>`;
+    h += table([{label:'Tarix',f:r => dShow(r.date)},{label:'Gün',f:r => WDL[dObj(r.date).getDay()]},{k:'name',label:'Adı'},{label:'İşləyənlər',n:1,f:r => r.date < HR.autoFrom ? '—' : C.L.filter(p => (p.days[r.date] || []).some(x => x.work)).length},{label:'BG sayılır',html:1,f:r => `<button class="btn sm ${r.on === false ? '' : 'p'}" onclick="event.stopPropagation();hrHol('${esc(r.id)}')">${r.on === false ? 'Yox' : 'Hə'}</button>`}], [...HR.hol].sort((a, b) => a.date.localeCompare(b.date)), r => modal('Bayram günü', [{k:'date',label:'Tarix',type:'date',req:true},{k:'name',label:'Adı',req:true}], r, v => { Object.assign(r, v); hrT(r); }, () => hrDel('hol', r.id)));
+    h += `<p class="hint">«Hə» olan günlərdə işləyənlərə BG yazılır. Köçürülmüş istirahət günləri siyahıdadır, lazımdırsa «Hə» edin.</p>`;
+  }
+  $('#main').innerHTML = h;
+}
+function hrExport(){ const C = hrCalc(), L = C.live;
+  xlsx(`Mezuniyyet_ve_BG_${todayISO()}.xlsx`, [
+    {name:'BG qalığı', widths:[5,34,22,12,10,10,60,60], rows:[[`BAYRAM GÜNLƏRİ — ${dShow(todayISO())}`],['№','İşçi','Qrup','İşləyib','Verilib','Qalıq','İşlədiyi günlər','Verilən günlər'], ...L.map((p, i) => [i + 1, hrShort(p.name), p.dep, p.bgp, p.bgm, p.bg, p.plus.map(x => dShow(x.date) + (x.n > 1 ? ` (${x.n})` : '')).join(', '), p.minus.map(x => dShow(x.date)).join(', ')])]},
+    {name:'Məzuniyyət qalığı', widths:[5,34,22,12,10,12,10,10], rows:[[`MƏZUNİYYƏT QALIĞI — ${dShow(todayISO())}`],['№','İşçi','Qrup','İşə qəbul','İllik','Açılış','İstifadə','Qalıq'], ...L.map((p, i) => [i + 1, hrShort(p.name), p.dep, p.e ? dShow(p.e.hired) : '', p.e ? num(p.e.annual) ?? '' : '', p.e && num(p.e.opening) != null ? num(p.e.opening) + p.cred : '', p.used, p.bal ?? ''])]},
+    {name:'Məzuniyyətlər', widths:[34,14,12,12,8,12,30], rows:[['İşçi','Növü','Başlama','Son gün','Gün','İl','Qeyd'], ...[...HR.leave].sort((a, b) => b.start.localeCompare(a.start)).map(r => [hrShort(r.name), isAnnual(r) ? 'İllik' : r.type, dShow(r.start), dShow(hrEnd(r)), num(r.days), r.year || '', r.note || ''])]}]); }
+
 /* ================= SETTINGS ================= */
 function rSet(){
   let size = 0; try { size = (localStorage.getItem(LSK())||'').length; } catch(e) {}
@@ -916,7 +1113,7 @@ function saveCfg(){ try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } 
 const CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyBdQafwNeSJml9fC9pJPZT9G9alcOULX0JIPFlGLooNOPTkf-eFvFxhqkZPJFal1o/exec';
 const ROLES = {
   asif:   {name:'Mühafizə xidməti', who:'Asif', desc:'Növbə qrafikləri, su sayğacı, məişət və satış tullantısı, çirkab sular, məzuniyyət və BG',
-           views:['dash','shift','water','waste','vac','log','set'], waste:['meiset','cirkab','satis'], groups:['operator','nezaretci','paltar','seabreeze']},
+           views:['dash','shift','water','waste','log','set'], waste:['meiset','cirkab','satis'], groups:['operator','nezaretci','paltar','seabreeze']},
   perviz: {name:'Klininq şöbəsi', who:'Pərviz', desc:'Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbə qrafiki',
            views:['dash','shift','box','waste','log','set'], waste:['vaxti','emal','plastik'], groups:['klininq']},
   yaver:  {name:'Mühəndis xidməti', who:'Yavər', desc:'Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbə qrafiki',
@@ -1026,6 +1223,8 @@ async function rehberSync(){
     } catch(e) { DSYNC[d] = {...(DSYNC[d] || {}), err: netMsg(e)}; }
   }
   lastSync = Date.now(); syncErr = '';
+  await hrLoad();
+  if (changed) HRC = null;
   if (DBS[DEP] && S !== DBS[DEP]) { S = DBS[DEP]; base = idx(S); }
   dirty = DEPS.some(d => DIRTY[d]); CFG.dirty = dirty; saveCfg();
   busy = false; if (changed) safeRender(); else { setSync(); nav(); }
