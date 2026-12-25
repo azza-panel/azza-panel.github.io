@@ -220,6 +220,44 @@ function ensure(st){ st = st || S; if (!st) return st;
   if (!st.rep) st.rep = {rows:[]};
   if (!st.gi) st.gi = {rows:[]};
   return st; }
+/* ---- Hazır qrafik faylının idxalı (məlumat kodda saxlanılmır — fayl paneldə seçilir) ---- */
+function applyPreset(st, PRESETS){
+  const ms = st.shifts.months; let added = 0, replaced = 0, skipped = 0;
+  st._del = st._del || {}; st._presets = st._presets || {};
+  const now = Date.now(), base = n => String(n || '').toLowerCase();
+  const kind = n => /operator/.test(base(n)) ? 'operator' : /nəzarət/.test(base(n)) ? 'nezaretci' : /paltar/.test(base(n)) ? 'paltar' : /sea/.test(base(n)) ? 'seabreeze' : '';
+  for (const [ym, P] of Object.entries(PRESETS)) {
+    const md = ms[ym] || (ms[ym] = {groups: []}); md.groups = md.groups || [];
+    for (const g of P.groups) {
+      const key = ym + ':' + g.id;
+      if (md.groups.some(x => x.id === g.id)) { skipped++; continue; }
+      if (st._del[g.id]) delete st._del[g.id];
+      // eyni bölmənin bu ay üçün əvvəlcədən yaradılmış qrafiki varsa, təsdiqlənmiş qrafiklə əvəz olunur
+      md.groups.filter(x => kind(x.name) === g.base).forEach(x => { replaced++; st._del[x.id] = now; (x.emps || []).forEach(e => { if (e.id) st._del[e.id] = now; }); });
+      md.groups = md.groups.filter(x => kind(x.name) !== g.base);
+      const c = JSON.parse(JSON.stringify(g)); delete c.base; c._t = now; c.emps.forEach(e => e._t = now);
+      const order = ['operator','nezaretci','paltar','seabreeze'];
+      md.groups.push(c); md.groups.sort((a, b) => { const ia = order.indexOf(kind(a.name)), ib = order.indexOf(kind(b.name)); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); });
+      st._presets[key] = now; added++;
+    }
+    st.holidays = st.holidays || [];
+    for (const h of P.holidays || []) if (!st.holidays.some(x => x.date === h.date)) st.holidays.push({...h});
+  }
+  return {added, replaced, skipped};
+}
+function importPreset(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = async () => { try {
+      const d = JSON.parse(rd.result); if (d.type !== 'azza-shift-preset' || !d.months) throw 0;
+      const yms = Object.keys(d.months).map(monthName).join(', ');
+      if (!(await ask(`${yms} üçün hazır növbə qrafikləri əlavə olunsun? Bu ay üçün eyni bölmənin əvvəlki qrafiki varsa, yenisi ilə əvəz olunacaq.`, 'Əlavə et', false))) return;
+      const r = applyPreset(S, d.months); M = Object.keys(d.months)[0]; $('#month').value = M; save(); render();
+      note(`Əlavə edildi: ${r.added} qrup${r.replaced ? `, əvəz olundu: ${r.replaced}` : ''}${r.skipped ? `, artıq var idi: ${r.skipped}` : ''}.`);
+    } catch(e) { note('Fayl tanınmadı — hazır qrafik faylı (.json) seçin'); } };
+    rd.readAsText(f); };
+  inp.click();
+}
 function load(){
   try { const raw = localStorage.getItem(LSK()); if (raw) { S = JSON.parse(raw); ensure(); return; } } catch(e) {}
   S = seedState(); save(true);
@@ -323,8 +361,8 @@ function bars(vals, labels, opt = {}){
 
 /* ================= SHIFTS ================= */
 const BASE_CODES = {'İ':['İstirahət',0], 'M':['Məzuniyyət',0], 'B':['Bülleten',0], 'E':['Ezamiyyət',0]};
-const CODE_LABEL = {S:'Gündüz', A:'Gecə', S1:'08:00-18:00', S2:'09:00-18:00', S3:'09:00-17:00', S4:'Sutkalıq', G:'Gündəlik 08-17', BG:'Bayram günü', '1S':'1-ci otaq səhər', '1A':'1-ci otaq axşam', '2S':'2-ci otaq səhər', '2A':'2-ci otaq axşam'};
-const COLORS = {S:'#dbeafe',A:'#e0e7ff',S1:'#dcfce7',S2:'#d1fae5',S3:'#ccfbf1',S4:'#fde68a',G:'#e0f2fe',BG:'#fecaca','1S':'#dbeafe','2S':'#dcfce7','1A':'#e9d5ff','2A':'#fce7f3','İ':'#f3f4f6',M:'#fef3c7',B:'#fee2e2',E:'#ede9fe'};
+const CODE_LABEL = {Gc:'Gecə 20:00-08:00',S:'Gündüz', A:'Gecə', S1:'08:00-18:00', S2:'09:00-18:00', S3:'09:00-17:00', S4:'Sutkalıq', G:'Gündəlik 08-17', BG:'Bayram günü', '1S':'1-ci otaq səhər', '1A':'1-ci otaq axşam', '2S':'2-ci otaq səhər', '2A':'2-ci otaq axşam'};
+const COLORS = {Gc:'#c7d2fe',S:'#dbeafe',A:'#e0e7ff',S1:'#dcfce7',S2:'#d1fae5',S3:'#ccfbf1',S4:'#fde68a',G:'#e0f2fe',BG:'#fecaca','1S':'#dbeafe','2S':'#dcfce7','1A':'#e9d5ff','2A':'#fce7f3','İ':'#f3f4f6',M:'#fef3c7',B:'#fee2e2',E:'#ede9fe'};
 const codeColor = c => COLORS[c] || '#eef2f7';
 const codeHtml = c => c ? `<span class="code" style="background:${codeColor(c)}">${esc(c)}</span>` : '';
 function monthData(ym, create){
@@ -352,7 +390,7 @@ function rShift(){
     const prev = Object.keys(S.shifts.months).filter(k => k < M).sort().pop();
     h += `<div class="panel"><p>${monthName(M)} üçün qrafik yoxdur.</p><div class="row">
       ${prev?`<button class="btn p" onclick="newMonth('${prev}',false)">${monthName(prev)} strukturunu köçür (boş qrafik)</button><button class="btn" onclick="newMonth('${prev}',true)">${monthName(prev)} + rotasiyanı davam etdir</button>`:''}
-      <button class="btn" onclick="addGroup()">Yeni qrup yarat</button></div>
+      <button class="btn" onclick="addGroup()">Yeni qrup yarat</button><button class="btn" onclick="importPreset()">Hazır qrafik faylını idxal et</button></div>
       <p class="hint">"Rotasiyanı davam etdir" — hər işçinin əvvəlki aydakı təkrarlanan dövrünü (məs. S,S,İ,İ,A,A) tapır və yeni aya davam etdirir. Məzuniyyət (M) və bülleten (B) köçürülmür.</p></div>`;
     $('#main').innerHTML = h; return;
   }
@@ -363,7 +401,7 @@ function rShift(){
   h += `<div class="panel noprint"><div class="pal"><b style="margin-right:6px">Kod:</b>${allCodes.map(c => `<span class="code ${sub.paint===c?'sel':''}" style="background:${codeColor(c)}" title="${esc((CODE_LABEL[c]||BASE_CODES[c]?.[0]||'') + (c in g.codes ? ' — '+g.codes[c]+' saat' : ''))}" onclick="sub.paint=sub.paint==='${c}'?null:'${c}';render()">${esc(c)}</span>`).join('')}
     <span class="code ${sub.paint===''?'sel':''}" onclick="sub.paint=sub.paint===''?null:'';render()">Sil</span>
     <span class="hint" style="margin-left:8px">${sub.paint===null?'Kod seçilməyib — xanaya klik edəndə seçim pəncərəsi açılır':'Seçilib: <b>'+(sub.paint||'boş')+'</b> — xanalara klik edin / sürüşdürün'}</span></div>
-    <div class="row" style="margin:10px 0 0"><button class="btn" onclick="addEmp()">+ İşçi</button><button class="btn" onclick="editCodes()">Kodlar və saatlar</button><button class="btn" onclick="rotateDlg()">Rotasiya ilə doldur</button><button class="btn" onclick="renameGroup()">Qrupu adlandır</button><button class="btn" onclick="exportShifts()">Excel-ə ixrac</button><button class="btn" onclick="window.print()">Çap et</button><button class="btn d" onclick="delGroup()">Qrupu sil</button></div></div>`;
+    <div class="row" style="margin:10px 0 0"><button class="btn" onclick="addEmp()">+ İşçi</button><button class="btn" onclick="editCodes()">Kodlar və saatlar</button><button class="btn" onclick="rotateDlg()">Rotasiya ilə doldur</button><button class="btn" onclick="renameGroup()">Qrupu adlandır</button><button class="btn" onclick="exportShifts()">Excel-ə ixrac</button><button class="btn" onclick="importPreset()">Hazır qrafik idxalı</button><button class="btn" onclick="window.print()">Çap et</button><button class="btn d" onclick="delGroup()">Qrupu sil</button></div></div>`;
   let head = `<tr><th class="nm">Ad, soyad</th>`, head2 = `<tr><th class="nm">${monthName(M)}</th>`;
   const td = todayISO();
   for (let d = 1; d <= n; d++) { const ds = `${M}-${pad(d)}`; const cl = isHol(ds)?'hol':isWe(ds)?'we':''; head += `<th class="d ${cl}">${d}</th>`; head2 += `<th class="d ${cl}">${WD[dObj(ds).getDay()]}</th>`; }
