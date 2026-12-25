@@ -951,7 +951,7 @@ function drawLock(){
 let PRES = {}, PREST = 0;
 const devState = d => { const a = (d.age || 0) + (Date.now() - PREST); return a > 150000 ? 'off' : d.v ? 'on' : 'bg'; };
 const agoTxt = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'indicə' : m < 60 ? m + ' dəq əvvəl' : new Date(Date.now() - ms).toLocaleString('az-AZ', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); };
-const devsOf = d => { const a = (PRES[d] && PRES[d].dev) || []; return a.filter(x => x.id !== 'kohne' || a.length === 1 || devState(x) !== 'off'); };
+const devsOf = d => { const a = (PRES[d] && PRES[d].dev) || []; return a.filter(x => x.id !== 'sinaq').filter((x, i, a) => x.id !== 'kohne' || a.length === 1 || devState(x) !== 'off'); };
 function depState(d){ const x = PRES[d]; if (!x) return null; if (x.off) return 'lock'; const s = devsOf(d).filter(v => !v.cut).map(devState); return s.includes('on') ? 'on' : s.includes('bg') ? 'bg' : 'off'; }
 const PST = {on:['ok','● Onlayn'], bg:['warn','◐ Açıqdır, baxmır'], off:['mute','○ Oflayn'], lock:['bad','🔒 Söndürülüb']};
 const presTag = d => { const s = depState(d); return s ? `<span class="tag ${PST[s][0]}">${PST[s][1]}</span>` : ''; };
@@ -962,7 +962,7 @@ function presTable(){
       ${CFG.admin ? (x.off ? `<button class="btn sm p" onclick="ctl('${d}','on')">Yandır</button>` : `<button class="btn sm d" onclick="ctl('${d}','off')">Söndür</button>`) : ''}</div>
       ${L.length ? L.map(v => { const st = devState(v), a = (v.age || 0) + (Date.now() - PREST);
         return `<div class="devrow"><span>${v.m ? '📱' : '💻'} ${esc(v.n || (v.id === 'kohne' ? 'Köhnə səhifə (yenilənməlidir)' : 'Adsız cihaz'))}</span><span class="muted">${v.cut ? '⛔ ayrılıb' : st === 'on' ? 'indi paneldədir' : st === 'bg' ? 'panel arxa planda açıqdır' : 'son dəfə: ' + agoTxt(a)}</span>
-          ${CFG.admin && v.id !== 'kohne' ? (v.cut ? `<button class="btn sm" onclick="ctl('${d}','uncut','${esc(v.id)}')">Qaytar</button>` : `<button class="btn sm" onclick="ctl('${d}','cut','${esc(v.id)}')">Ayır</button>`) : '<span></span>'}</div>`; }).join('') : '<div class="devrow"><span class="muted">Hələ heç bir cihaz qoşulmayıb</span></div>'}</div>`; }).join('');
+          ${CFG.admin && v.id !== 'kohne' ? (v.cut ? `<button class="btn sm" onclick="ctl('${d}','uncut','${esc(v.id)}')">Qaytar</button>` : `<button class="btn sm" onclick="ctl('${d}','cut','${esc(v.id)}')">Ayır</button>`) : '<span></span>'}</div>`; }).join('') : '<div class="devrow"><span class="muted">Bu bölmə qurulandan (25.12.2026) bəri paneli açmayıb</span></div>'}</div>`; }).join('');
 }
 function drawPres(){ const el = $('#pres'); if (el) el.innerHTML = presTable(); DEPS.forEach(d => { const t = $('#pt_' + d); if (t) t.innerHTML = presTag(d); }); }
 function takeStatus(j){ PREST = Date.now(); PRES = j.deps; for (const d in PRES) PRES[d].dev.forEach(v => v.age = Math.max(0, j.now - v.t)); drawPres(); }
