@@ -1,5 +1,5 @@
 /**
- * AZZA Əməliyyat Paneli — bulud bazası (Google Apps Script), v3: 3 şöbə + rəhbər + şəkillər
+ * AZZA Əməliyyat Paneli — bulud bazası (Google Apps Script), v4: şöbələr + rəhbər + şəkillər + onlayn vəziyyət və söndürmə
  *
  * Hər şöbənin ayrıca bazası (Google Drive-da ayrıca JSON faylı) və öz açarı var:
  *   db=asif    — Mühafizə xidməti (Asif)
@@ -8,6 +8,7 @@
  *   db=sehriyar — Təhvil və satış (Şəhriyar)
  *   db=istedad  — Tikinti və təmir (İstedad)
  * Rəhbər açarı (VIEW_KEY) bütün bazaları oxuya və hamısına YAZA bilər (tam icazə).
+ * Rəhbər şöbəni söndürə və ya tək bir cihazı ayıra bilər (action=ctl) — bağlı olana server məlumat vermir.
  * db parametri olmayan köhnə panel faylı avtomatik "asif" bazasına yazır.
  *
  * Kodu dəyişəndən sonra: Deploy → Manage deployments → ✏ → Version: New version → Deploy
@@ -52,10 +53,12 @@ function read_(db) {
 }
 
 function doGet(e) {
+  if (e.parameter.action === 'status') return status_(e.parameter.key || '');
   const db = db_(e.parameter);
   if (!db) return out_({ error: 'Baza tapılmadı' });
   const key = e.parameter.key || '';
   if (key !== KEYS[db] && key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
+  if (key !== VIEW_KEY) { const x = gate_(db, e.parameter); if (x) return out_(x); }
   if (e.parameter.action === 'photo') return photoGet_(db, e.parameter.id);
   const m = meta_(db);
   if (e.parameter.meta) return out_(Object.assign({}, m, { write: key === KEYS[db] || key === VIEW_KEY }));
@@ -68,6 +71,8 @@ function doPost(e) {
   const db = db_(b);
   if (!db) return out_({ error: 'Baza tapılmadı' });
   if (b.key !== KEYS[db] && b.key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
+  if (b.action === 'ctl') return ctl_(db, b);
+  if (b.key !== VIEW_KEY) { const x = gate_(db, b); if (x) return out_(x); }
   if (b.action === 'photo') return photoSave_(db, b);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -86,6 +91,58 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* --- onlayn vəziyyət, söndürmə və cihaz ayırma --- */
+function json_(t, d) { try { return JSON.parse(t) || d; } catch (e) { return d; } }
+function did_(v) { return String(v || '').replace(/[^\w-]/g, '').slice(0, 24) || 'kohne'; }
+function seen_(db) {
+  const k = pk_(db, 'on');
+  return json_(CacheService.getScriptCache().get(k), null) || json_(PropertiesService.getScriptProperties().getProperty(k), {});
+}
+// Hər sorğuda "bu cihaz buradadır" qeydi: tez-tez keşə, 10 dəqiqədən bir yaddaşa yazılır
+function touch_(db, q) {
+  const now = Date.now(), k = pk_(db, 'on'), m = seen_(db), id = did_(q.did), isNew = !m[id];
+  m[id] = { n: String(q.dn || '').slice(0, 40), t: now, v: String(q.v) === '0' ? 0 : 1, m: String(q.m) === '1' ? 1 : 0 };
+  const ids = Object.keys(m).filter(x => x !== '_s').sort((a, b) => m[b].t - m[a].t);
+  ids.forEach((x, i) => { if (i > 11 || now - m[x].t > 30 * 864e5) delete m[x]; });
+  const save = isNew || !m._s || now - m._s > 600000;
+  if (save) m._s = now;
+  const t = JSON.stringify(m);
+  CacheService.getScriptCache().put(k, t, 21600);
+  if (save) PropertiesService.getScriptProperties().setProperty(k, t);
+}
+// Şöbə açarı ilə gələn sorğu: qeyd et, bağlıdırsa məlumat vermə
+function gate_(db, q) {
+  try { touch_(db, q); } catch (e) {}
+  const p = PropertiesService.getScriptProperties();
+  if (p.getProperty(pk_(db, 'off'))) return { error: 'Panel rəhbər tərəfindən söndürülüb', off: 'dep' };
+  if (json_(p.getProperty(pk_(db, 'cut')), {})[did_(q.did)]) return { error: 'Bu cihaz rəhbər tərəfindən ayrılıb', off: 'dev' };
+  return null;
+}
+function status_(key) {
+  if (key !== VIEW_KEY) return out_({ error: 'Açar səhvdir' });
+  const P = PropertiesService.getScriptProperties().getProperties(), deps = {};
+  Object.keys(KEYS).forEach(db => {
+    const s = seen_(db), cut = json_(P[pk_(db, 'cut')], {});
+    deps[db] = { rev: P[pk_(db, 'rev')] || null, at: Number(P[pk_(db, 'at')] || 0), by: P[pk_(db, 'by')] || '', write: true,
+      off: Number(P[pk_(db, 'off')] || 0),
+      dev: Object.keys(s).filter(x => x !== '_s').map(x => Object.assign({ id: x, cut: cut[x] || 0 }, s[x])).sort((a, b) => b.t - a.t) };
+  });
+  return out_({ ok: true, now: Date.now(), deps: deps });
+}
+function ctl_(db, b) {
+  if (b.key !== VIEW_KEY) return out_({ error: 'Bu əməliyyat yalnız rəhbər üçündür' });
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const p = PropertiesService.getScriptProperties(), id = did_(b.dev), cut = json_(p.getProperty(pk_(db, 'cut')), {});
+    if (b.op === 'off') p.setProperty(pk_(db, 'off'), String(Date.now()));
+    else if (b.op === 'on') p.deleteProperty(pk_(db, 'off'));
+    else if (b.op === 'cut' && id !== 'kohne') { cut[id] = Date.now(); p.setProperty(pk_(db, 'cut'), JSON.stringify(cut)); }
+    else if (b.op === 'uncut') { delete cut[id]; p.setProperty(pk_(db, 'cut'), JSON.stringify(cut)); }
+    else return out_({ error: 'Naməlum əməliyyat' });
+  } finally { lock.releaseLock(); }
+  return status_(b.key);
 }
 
 function backup_(db, d) {

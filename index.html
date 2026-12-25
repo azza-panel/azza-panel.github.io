@@ -130,6 +130,10 @@ input[type=search]{min-width:220px}
  table{font-size:12px}th,td{padding:5px}
  .fab{display:flex}
 }
+.presrow{border:1px solid #e3e8ef;border-radius:10px;padding:10px 12px;margin-top:10px}
+.devrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0 0;font-size:14px}
+#lock{position:fixed;inset:0;z-index:95;background:#14335a;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#lock>div{max-width:440px} #lock h2{color:#fff;margin:10px 0}
 </style>
 </head>
 <body>
@@ -294,6 +298,7 @@ function render(){ document.body.classList.toggle('ro', RO());
   if (!['all','role','set'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
   const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO()) ? 'none' : '';
   nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, gi:rGi, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, log:rLog, set:rSet})[view]();
+  drawLock();
   if (RO() && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   else if (REHBER() && CFG.admin && !['set','all','role'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar" style="background:#e3edfb;border-color:#b9cdf0">✏ <b>${esc(R().name)}</b> — rəhbər redaktəsi: dəyişikliklər ${esc(R().who)} ilə ortaq bazaya yazılır${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   setSync(); }
@@ -809,7 +814,7 @@ function rAll(){
     const x = DSYNC[d] || {}, {cards, al} = dashData(d, M);
     const L = (S._log || []), today = L.filter(e => dISO(new Date(e.t)) === td).length, last = L[L.length - 1];
     al.forEach(a => all.push(`<b>${ROLES[d].name}:</b> ${a}`));
-    h += `<div class="depcard"><div class="row" style="justify-content:space-between;align-items:baseline"><div><h3>${ROLES[d].name} <span class="muted" style="font-weight:400;font-size:14px">· ${ROLES[d].who}</span></h3>
+    h += `<div class="depcard"><div class="row" style="justify-content:space-between;align-items:baseline"><div><h3>${ROLES[d].name} <span class="muted" style="font-weight:400;font-size:14px">· ${ROLES[d].who}</span> <span id="pt_${d}" style="font-weight:400">${presTag(d)}</span></h3>
       <span class="muted">${x.err ? `<span class="tag bad">${esc(x.err)}</span>` : S._at ? `Son dəyişiklik: <b>${esc(S._by || '—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')} · bu gün ${today} dəyişiklik` : 'Hələ buluda məlumat yazılmayıb'}</span></div>
       <button class="btn sm" onclick="goDep('${d}')">Ətraflı bax →</button></div>
       <div class="minicards">${cards.map(c => `<div><div class="k">${c.k}</div><div class="v" ${c.color ? `style="color:${c.color}"` : ''}>${c.v}</div></div>`).join('')}</div>
@@ -929,6 +934,52 @@ const R = () => ROLES[ROLE()] || ROLES.asif;
 const LSK = (r) => 'azza_panel_v2_' + (r || ROLE());
 function RO(){ return REHBER() ? !CFG.admin : CFG.mode === 'view'; }
 const DIRTY = {};
+/* --- onlayn vəziyyət: hər cihazın öz nömrəsi var, sorğularla birlikdə göndərilir --- */
+function myDid(){ if (!CFG.did) { CFG.did = uid() + uid().slice(0, 4); saveCfg(); } return CFG.did; }
+const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+const whoAmI = () => ({did:myDid(), dn:CFG.device || '', v:document.hidden ? '0' : '1', m:isPhone() ? '1' : '0'});
+function cloudErr(j){ const e = new Error(j.error); if (j.off && !REHBER()) { e.off = j.off; if (CFG.mode !== 'local') setLock(j.off); } return e; }
+function setLock(v){ if ((CFG.lock || '') !== (v || '')) { CFG.lock = v || ''; saveCfg(); } drawLock(); }
+function drawLock(){
+  let el = $('#lock'); if (!CFG.lock || REHBER() || !CFG.role || CFG.mode === 'local') { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'lock'; document.body.appendChild(el); }
+  el.innerHTML = `<div><div style="font-size:44px">🔒</div><h2>${CFG.lock === 'dev' ? 'Bu cihaz paneldən ayrılıb' : 'Panel söndürülüb'}</h2>
+    <p>${CFG.lock === 'dev' ? 'Rəhbər bu cihazın girişini bağlayıb.' : esc(R().name) + ' paneli rəhbər tərəfindən müvəqqəti söndürülüb.'} Yazdığınız məlumat silinmir. Giriş açılanda panel özü işə düşəcək.</p>
+    <button class="btn p" onclick="syncNow()">Yenidən yoxla</button></div>`;
+}
+/* --- rəhbər: kim onlayndır, söndür / ayır --- */
+let PRES = {}, PREST = 0;
+const devState = d => { const a = (d.age || 0) + (Date.now() - PREST); return a > 150000 ? 'off' : d.v ? 'on' : 'bg'; };
+const agoTxt = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'indicə' : m < 60 ? m + ' dəq əvvəl' : new Date(Date.now() - ms).toLocaleString('az-AZ', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); };
+const devsOf = d => { const a = (PRES[d] && PRES[d].dev) || []; return a.filter(x => x.id !== 'kohne' || a.length === 1 || devState(x) !== 'off'); };
+function depState(d){ const x = PRES[d]; if (!x) return null; if (x.off) return 'lock'; const s = devsOf(d).filter(v => !v.cut).map(devState); return s.includes('on') ? 'on' : s.includes('bg') ? 'bg' : 'off'; }
+const PST = {on:['ok','● Onlayn'], bg:['warn','◐ Açıqdır, baxmır'], off:['mute','○ Oflayn'], lock:['bad','🔒 Söndürülüb']};
+const presTag = d => { const s = depState(d); return s ? `<span class="tag ${PST[s][0]}">${PST[s][1]}</span>` : ''; };
+function presTable(){
+  if (!PREST) return '<p class="hint">Onlayn vəziyyət yüklənir...</p>';
+  return DEPS.map(d => { const x = PRES[d] || {}, L = devsOf(d);
+    return `<div class="presrow"><div class="row" style="justify-content:space-between;align-items:center;margin:0"><div><b>${ROLES[d].who}</b> <span class="muted">· ${ROLES[d].name}</span> ${presTag(d)}${x.off ? ` <span class="muted">${new Date(x.off).toLocaleString('az-AZ')}-dən</span>` : ''}</div>
+      ${CFG.admin ? (x.off ? `<button class="btn sm p" onclick="ctl('${d}','on')">Yandır</button>` : `<button class="btn sm d" onclick="ctl('${d}','off')">Söndür</button>`) : ''}</div>
+      ${L.length ? L.map(v => { const st = devState(v), a = (v.age || 0) + (Date.now() - PREST);
+        return `<div class="devrow"><span>${v.m ? '📱' : '💻'} ${esc(v.n || (v.id === 'kohne' ? 'Köhnə səhifə (yenilənməlidir)' : 'Adsız cihaz'))}</span><span class="muted">${v.cut ? '⛔ ayrılıb' : st === 'on' ? 'indi paneldədir' : st === 'bg' ? 'panel arxa planda açıqdır' : 'son dəfə: ' + agoTxt(a)}</span>
+          ${CFG.admin && v.id !== 'kohne' ? (v.cut ? `<button class="btn sm" onclick="ctl('${d}','uncut','${esc(v.id)}')">Qaytar</button>` : `<button class="btn sm" onclick="ctl('${d}','cut','${esc(v.id)}')">Ayır</button>`) : '<span></span>'}</div>`; }).join('') : '<div class="devrow"><span class="muted">Hələ heç bir cihaz qoşulmayıb</span></div>'}</div>`; }).join('');
+}
+function drawPres(){ const el = $('#pres'); if (el) el.innerHTML = presTable(); DEPS.forEach(d => { const t = $('#pt_' + d); if (t) t.innerHTML = presTag(d); }); }
+function takeStatus(j){ PREST = Date.now(); PRES = j.deps; for (const d in PRES) PRES[d].dev.forEach(v => v.age = Math.max(0, j.now - v.t)); drawPres(); }
+async function rehberStatus(){
+  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'action=status&key=' + encodeURIComponent(CFG.key) + '&_=' + Date.now();
+  const j = await (await fetch(u)).json(); if (!j.deps) return null; takeStatus(j); return j;
+}
+async function ctl(d, op, dev){
+  const w = ROLES[d].who, v = dev && (PRES[d].dev.find(x => x.id === dev) || {}), nm = v && (v.n || 'Adsız cihaz');
+  const q = {off:[`${w} — panel söndürülsün? Onun bütün cihazlarında panel bağlanacaq. Məlumat silinmir, istədiyiniz vaxt yandıra bilərsiniz.`, 'Söndür'], cut:[`«${nm}» cihazı (${w}) paneldən ayrılsın? Digər cihazlar işləməyə davam edəcək.`, 'Ayır']}[op];
+  if (q && !(await ask(q[0], q[1]))) return;
+  try {
+    const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, db:d, action:'ctl', op, dev:dev || ''})});
+    const j = await r.json(); if (!j.deps) throw new Error(j.error || 'Server köhnə versiyadır');
+    takeStatus(j); toast({off:w + ' — panel söndürüldü', on:w + ' — panel yandırıldı', cut:nm + ' ayrıldı', uncut:nm + ' qaytarıldı'}[op]);
+  } catch(e) { note('Alınmadı: ' + netMsg(e)); }
+}
 function setRole(r){
   CFG = {...CFG, role:r, mode:'local', backend:'cloud', url:CLOUD_URL, key:'', dirty:false, device: CFG.device || (ROLES[r] ? ROLES[r].who : 'Fərid')};
   saveCfg(); location.reload();
@@ -961,11 +1012,12 @@ async function rehberWrite(d){
 }
 async function rehberSync(){
   if (!REHBER() || !CFG.url || !CFG.key) { setSync(); return; }
-  if (busy) { again = true; return; } busy = true; let changed = false;
+  if (busy) { again = true; return; } busy = true; let changed = false, st5 = null;
+  try { st5 = await rehberStatus(); } catch(e) {}
   for (const d of DEPS) {
     try {
       if (DIRTY[d] && CFG.admin) { await rehberWrite(d); changed = true; }
-      const m = await rehberGet(d, true);
+      const m = (st5 && st5.deps[d]) || await rehberGet(d, true);
       DSYNC[d] = {err:'', rev:m.rev, by:m.by, at:m.at, t:Date.now()};
       if (m.rev && m.rev !== DREV[d]) {
         const j = await rehberGet(d, false);
@@ -992,7 +1044,9 @@ function rehberSettings(){
   const row = d => { const x = DSYNC[d] || {};
     return `<tr><td><b>${ROLES[d].name}</b><br><span class="muted">${ROLES[d].who}</span></td><td>${x.err ? `<span class="tag bad">${esc(x.err)}</span>` : x.rev ? '<span class="tag ok">qoşulub</span>' : x.t ? '<span class="tag mute">hələ məlumat yoxdur</span>' : '<span class="tag mute">—</span>'}</td>
       <td>${x.at ? new Date(x.at).toLocaleString('az-AZ') : '—'}</td><td>${esc(x.by || '—')}</td></tr>`; };
-  return `<div class="panel"><b>☁ Bulud — rəhbər baxışı</b>
+  return `${CFG.key ? `<div class="panel"><b>👥 Şöbə rəhbərləri — kim onlayndır</b>
+    <p class="hint">Vəziyyət 30 saniyədən bir yenilənir. <b>Söndür</b> — həmin adamın panelini bütün cihazlarında bağlayır. <b>Ayır</b> — yalnız bir cihazı bağlayır. Məlumat silinmir.</p>
+    <div id="pres">${presTable()}</div></div>` : ''}<div class="panel"><b>☁ Bulud — rəhbər baxışı</b>
     <p class="hint">Bütün şöbələrin bazası buradan oxunur, hər 30 saniyədən bir yenilənir. ${CFG.admin ? '<b>Tam icazə:</b> hər şöbədə əlavə edə, düzəldə və silə bilərsiniz — dəyişiklik həmin şöbənin bazasına yazılır və jurnalda adınızla görünür.' : 'Yalnız baxış.'} Rəhbər açarı yalnız sizdə olmalıdır.</p>
     <div class="form" style="max-width:680px"><label>Web app linki</label><input id="cUrl" value="${esc(CFG.url || CLOUD_URL)}"><label>Rəhbər açarı</label><input id="cKey" value="${esc(CFG.key)}" placeholder="rəhbər açarı"></div>
     <div class="row" style="margin-top:10px"><button class="btn p keep" onclick="rehberConnect()">${CFG.key ? 'Yenidən qoşul' : 'Qoşul'}</button>${CFG.key ? '<button class="btn" onclick="DREV={};rehberSync()">İndi yenilə</button>' : ''}</div>
@@ -1068,12 +1122,12 @@ const CLOUD = () => CFG.backend === 'cloud';
 function connected(){ return CFG.mode !== 'local' && (CLOUD() ? !!CFG.url : !!FH && fhOk); }
 function netMsg(e){ return /fetch|network|Load failed|NetworkError/i.test(String(e && e.message || e)) ? 'İnternet bağlantısı yoxdur — məlumat bu kompüterdə saxlanılır, bağlantı gələndə göndəriləcək' : (e && e.message) || String(e); }
 async function cloudGet(meta){
-  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + (CFG.role || 'asif') + (meta ? '&meta=1' : '') + '&_=' + Date.now();
-  const j = await (await fetch(u)).json(); if (j.error) throw new Error(j.error); return j;
+  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + (CFG.role || 'asif') + (meta ? '&meta=1' : '') + '&' + new URLSearchParams(whoAmI()) + '&_=' + Date.now();
+  const j = await (await fetch(u)).json(); if (j.error) throw cloudErr(j); if (CFG.lock) setLock(''); return j;
 }
 async function cloudPost(body){
-  const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, db:REHBER() ? DEP : (CFG.role || 'asif'), ...body})});
-  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+  const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:CFG.key, db:REHBER() ? DEP : (CFG.role || 'asif'), ...(REHBER() ? {} : whoAmI()), ...body})});
+  const j = await r.json(); if (j.error) throw cloudErr(j); return j;
 }
 /* --- faylla iş --- */
 async function readRemote(){
@@ -1120,7 +1174,9 @@ async function syncNow(){
 }
 function startPoll(){ clearInterval(poll); poll = setInterval(syncNow, CLOUD() ? 30000 : RO() ? 20000 : 15000); }
 window.addEventListener('online', () => syncNow());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return syncNow();
+  if (!REHBER() && CLOUD() && connected() && CFG.key) fetch(CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + (CFG.role || 'asif') + '&meta=1&' + new URLSearchParams(whoAmI()), {keepalive:true}).catch(() => {}); });
+setInterval(() => { if (REHBER() && PREST) drawPres(); }, 15000);
 setInterval(() => { if (waitRender && !document.querySelector('.modal-bg, .popc')) { waitRender = false; render(); } }, 1500);
 
 async function autoConnect(){
@@ -1234,8 +1290,8 @@ async function photoUpload(file){
 }
 async function photoGet(id){
   if (PHOTO[id]) return PHOTO[id];
-  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + ROLE() + '&action=photo&id=' + encodeURIComponent(id);
-  const j = await (await fetch(u)).json(); if (j.error) throw new Error(j.error);
+  const u = CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&db=' + ROLE() + '&action=photo&id=' + encodeURIComponent(id) + (REHBER() ? '' : '&' + new URLSearchParams(whoAmI()));
+  const j = await (await fetch(u)).json(); if (j.error) throw cloudErr(j);
   return PHOTO[id] = 'data:' + (j.mime || 'image/jpeg') + ';base64,' + j.data;
 }
 function loadThumbs(root){ root.querySelectorAll('img[data-pid]').forEach(async im => { if (im.getAttribute('src')) return; try { im.src = await photoGet(im.dataset.pid); } catch(e) { im.alt = '⚠'; im.title = e.message; } }); }
