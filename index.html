@@ -224,6 +224,7 @@ function ensure(st){ st = st || S; if (!st) return st;
   if (!st.scrap) st.scrap = {acc:[], sales:[]};
   if (!st.rep) st.rep = {rows:[]};
   if (!st.gi) st.gi = {rows:[]};
+  if (!st.cars) st.cars = {rows:[]};
   return st; }
 /* ---- Hazır qrafik faylının idxalı (məlumat kodda saxlanılmır — fayl paneldə seçilir) ---- */
 function applyPreset(st, PRESETS){
@@ -278,7 +279,7 @@ function save(silent){
 }
 
 /* ---------- navigation ---------- */
-const VIEWS = [['all','Ümumi baxış'],['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['gi','Görülən işlər'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['acc','Təhvil-qəbul aktı'],['sale','Satış'],['rep','Təmir işləri'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
+const VIEWS = [['all','Ümumi baxış'],['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['gi','Görülən işlər'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['acc','Təhvil-qəbul aktı'],['sale','Satış'],['rep','Təmir işləri'],['car','Maşın qeydiyyatı'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
 let view = 'dash', M = '2026-11';
 const sub = {shiftGroup:0, waste:'meiset', vac:'bal', paint:null};
 function nav(){
@@ -301,7 +302,7 @@ function render(){ document.body.classList.toggle('ro', RO());
   if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && !['all','set','hr'].includes(view) && !R().views.includes(view)) view = 'dash';
   if (!['all','role','set','hr'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
   const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO() || view === 'hr') ? 'none' : '';
-  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, gi:rGi, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, log:rLog, hr:rHr, set:rSet})[view]();
+  nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, gi:rGi, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, car:rCar, log:rLog, hr:rHr, set:rSet})[view]();
   drawLock();
   if (RO() && !['set','all','role','hr'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
   else if (REHBER() && CFG.admin && !['set','all','role','hr'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar" style="background:#e3edfb;border-color:#b9cdf0">✏ <b>${esc(R().name)}</b> — rəhbər redaktəsi: dəyişikliklər ${esc(R().who)} ilə ortaq bazaya yazılır${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
@@ -766,6 +767,13 @@ function dashData(role, ym){
     if (st.noPhoto.length) al.push(`<span class="tag warn">Şəkil</span> Bu ay tamamlanan ${st.noPhoto.length} işin şəkli yoxdur`);
     if (inMonth(td, ym) && (!st.last || st.last < addDays(td, -2))) al.push(`<span class="tag warn">Qeydiyyat</span> Təmir işlərinə ${st.last ? dShow(st.last) + ' tarixindən bəri' : 'hələ'} qeyd yazılmayıb`);
   }
+  if (v.includes('car')) {
+    const c = carStats();
+    card('Buraxılan maşın', c.ok, `${c.people} işçi · ${S.cars.rows.length} qeyd`);
+    if (c.exp.length) al.push(`<span class="tag bad">Maşın</span> ${c.exp.length} müvəqqəti icazənin vaxtı bitib: ${c.exp.slice(0, 5).map(r => esc(r.name)).join(', ')}`);
+    if (c.dup.length) al.push(`<span class="tag bad">Maşın</span> Təkrarlanan dövlət nömrəsi: ${c.dup.map(esc).join(', ')}`);
+    if (c.noN.length) al.push(`<span class="tag warn">Maşın</span> Dövlət nömrəsi yazılmayıb: ${c.noN.slice(0, 5).map(r => esc(r.name)).join(', ')}`);
+  }
   if (v.includes('shift') && !S.shifts.months[ym]) al.push(`<span class="tag warn">Növbə</span> ${monthName(ym)} üçün növbə qrafiki hələ yaradılmayıb`);
   return {cards, al};
 }
@@ -1064,7 +1072,7 @@ function importOld(d){
 }
 function exportAll(){ toast('Fayllar endirilir...'); const v = R().views, q = [];
   if (v.includes('shift') && S.shifts.months[M]) q.push(exportShifts); if (v.includes('water')) q.push(exportWater); if (v.includes('box')) q.push(exportBox);
-  if (v.includes('waste')) q.push(exportWaste); if (v.includes('vac')) q.push(exportVac); if (v.includes('gi')) q.push(exportGi); if (v.includes('eq')) q.push(exportEng); if (v.includes('sale')) q.push(exportScrap); if (v.includes('rep')) q.push(exportRep);
+  if (v.includes('waste')) q.push(exportWaste); if (v.includes('vac')) q.push(exportVac); if (v.includes('gi')) q.push(exportGi); if (v.includes('eq')) q.push(exportEng); if (v.includes('sale')) q.push(exportScrap); if (v.includes('rep')) q.push(exportRep); if (v.includes('car')) q.push(exportCar);
   q.forEach((f, i) => setTimeout(f, i * 400)); }
 
 /* ================= XLSX WRITER (no library) ================= */
@@ -1112,8 +1120,8 @@ function saveCfg(){ try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } 
 /* ================= ROLLAR: 3 şöbə paneli + rəhbər baxışı ================= */
 const CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyBdQafwNeSJml9fC9pJPZT9G9alcOULX0JIPFlGLooNOPTkf-eFvFxhqkZPJFal1o/exec';
 const ROLES = {
-  asif:   {name:'Mühafizə xidməti', who:'Asif', desc:'Növbə qrafikləri, su sayğacı, məişət və satış tullantısı, çirkab sular, məzuniyyət və BG',
-           views:['dash','shift','water','waste','log','set'], waste:['meiset','cirkab','satis'], groups:['operator','nezaretci','paltar','seabreeze']},
+  asif:   {name:'Mühafizə xidməti', who:'Asif', desc:'Növbə qrafikləri, su sayğacı, məişət və satış tullantısı, çirkab sular, maşın qeydiyyatı',
+           views:['dash','shift','water','waste','car','log','set'], waste:['meiset','cirkab','satis'], groups:['operator','nezaretci','paltar','seabreeze']},
   perviz: {name:'Klininq şöbəsi', who:'Pərviz', desc:'Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbə qrafiki',
            views:['dash','shift','box','waste','log','set'], waste:['vaxti','emal','plastik'], groups:['klininq']},
   yaver:  {name:'Mühəndis xidməti', who:'Yavər', desc:'Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbə qrafiki',
@@ -1260,7 +1268,7 @@ async function idbSet(v){ try { const db = await idb(); await new Promise(res =>
 async function idbGet(){ try { const db = await idb(); return await new Promise(res => { const q = db.transaction('h').objectStore('h').get('file'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e) { return null; } }
 
 /* --- qeydlərin izlənməsi: hər qeydə dəyişmə vaxtı (_t), silinənlərə işarə (_del), jurnal (_log) --- */
-const SEC = [['rep','Təmir işləri'],['gi','Görülən işlər'],['scrap.acc','Təhvil-qəbul'],['scrap.sales','Satış (metallom)'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['shifts','Növbə qrafiki'],['water','Su sayğacı'],['boxes','Boks yuma'],['waste.meiset','Məişət tullantısı'],['waste.vaxti','Vaxtı bitmiş məhsul'],['waste.emal','Təkrar emal'],['waste.plastik','Plastik qablar'],['waste.cirkab','Çirkab sular'],['waste.satis','Satış'],['vacation.records','Məzuniyyət'],['vacation.employees','İşçilər'],['vacation.bgWork','Bayram günü işi'],['holidays','Bayram təqvimi']];
+const SEC = [['cars','Maşın qeydiyyatı'],['rep','Təmir işləri'],['gi','Görülən işlər'],['scrap.acc','Təhvil-qəbul'],['scrap.sales','Satış (metallom)'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['shifts','Növbə qrafiki'],['water','Su sayğacı'],['boxes','Boks yuma'],['waste.meiset','Məişət tullantısı'],['waste.vaxti','Vaxtı bitmiş məhsul'],['waste.emal','Təkrar emal'],['waste.plastik','Plastik qablar'],['waste.cirkab','Çirkab sular'],['waste.satis','Satış'],['vacation.records','Məzuniyyət'],['vacation.employees','İşçilər'],['vacation.bgWork','Bayram günü işi'],['holidays','Bayram təqvimi']];
 const secOf = p => (SEC.find(([k]) => p.startsWith(k)) || [, p])[1];
 function idx(o){ const out = {}; walk(o, '', out, true); return out; }
 function walk(o, path, out, root){
@@ -1271,7 +1279,7 @@ function walk(o, path, out, root){
 }
 function descOf(r, path){
   const m = /months\.(\d{4}-\d{2})/.exec(path || '');
-  return [m ? monthName(m[1]) : '', r.date ? dShow(r.date) : '', r.yer ? r.yer + (r.is ? ' — ' + String(r.is).slice(0, 50) : '') : '', r.status && r.yer ? r.status : '', r.kat && r.is ? r.kat + ' — ' + String(r.is).slice(0, 60) : '', r.akt ? 'akt ' + r.akt : '', r.ad || '', r.unit || '', r.work || '', r.ceki ? r.ceki + ' kq' : '', r.alici || '', r.problem ? String(r.problem).slice(0, 60) : '', r.start ? dShow(r.start) + (r.days ? ` (${r.days} gün)` : '') : '', r.name || '', r.material || '', r.mehsul || '',
+  return [m ? monthName(m[1]) : '', r.date ? dShow(r.date) : '', r.yer ? r.yer + (r.is ? ' — ' + String(r.is).slice(0, 50) : '') : '', r.status && r.yer ? r.status : '', r.kat && r.is ? r.kat + ' — ' + String(r.is).slice(0, 60) : '', r.akt ? 'akt ' + r.akt : '', r.ad || '', r.unit || '', r.work || '', r.ceki ? r.ceki + ' kq' : '', r.alici || '', r.problem ? String(r.problem).slice(0, 60) : '', r.start ? dShow(r.start) + (r.days ? ` (${r.days} gün)` : '') : '', r.name || '', r.n1 || '', r.n2 || '', r.n3 || '', r.material || '', r.mehsul || '',
     r.reading != null && r.reading !== '' ? 'göstərici ' + r.reading : '', r.kg != null && r.kg !== '' ? r.kg + ' kg' : '', r.say != null && r.say !== '' && r.date ? r.say + ' ədəd' : '', r.goy != null && r.goy !== '' ? 'göy ' + r.goy : ''].filter(Boolean).join(' · ').slice(0, 140);
 }
 function stamp(){
@@ -1513,6 +1521,7 @@ function quickSheet(){
   if (v.includes('water')) q.push(['💧 Su sayğacı göstəricisi', 'addWater()']);
   if (v.includes('box')) q.push(['📦 Boks yuma — gündəlik', 'addBox()']);
   R().waste.forEach(t => q.push(['🗑 ' + WS[t].t, `sub.waste='${t}';addWaste()`]));
+  if (v.includes('car')) q.push(['🔎 Maşın nömrəsi yoxla', "go('car');setTimeout(()=>document.querySelector('#carQ').focus(),50)"], ['🚗 Yeni maşın qeydiyyatı', 'addCar()']);
   if (v.includes('gi')) q.push(['🛠 Görülən iş', 'addGi()']);
   if (v.includes('eq')) q.push(['🔧 Avadanlıq jurnalı', 'addEq()'], ['⚠ Yeni nasazlıq', 'addFlt()']);
   if (v.includes('vac')) q.push(['🏖 Məzuniyyət', 'addVac()']);
@@ -1785,6 +1794,64 @@ function exportGi(){
   xlsx(`Gorulen_isler_${M}.xlsx`, [{name:'Görülən işlər', widths:[12,70,20,10,10,18,24], rows:[['GÜNDƏLİK İŞ REJİMİ — ' + monthName(M)],['Tarix','Gündəlik görülən işlər','Kateqoriya','Saat','Faiz (%)','İcraçı','Qeyd'],
     ...rows.map(r => [dShow(r.date), r.is, r.kat, num(r.saat), num(r.saat) ? num(r.saat) / 8 * 100 : '', r.who, r.qeyd]),
     [''],['','Kateqoriya üzrə cəmi','','Saat','Faiz (%)'], ...GI_CAT.map(k => ['', k, '', g.by[k], g.total ? Math.round(g.by[k] / g.total * 1000) / 10 : '']), ['', 'Cəmi', '', g.total, g.total ? 100 : '']]}]);
+}
+
+/* ================= ƏRAZİYƏ BURAXILAN MAŞINLAR ================= */
+const CST = ['Aktiv','Müvəqqəti','Ləğv edilib'], CDEP = ['Anbar','Audit','Avto təmir','Call center','Dizaynerlər','HR','İstehsalat','İT','Kameramen','Klininq','Maliyə','Mətbəx','Mühafizə xidməti','Personalın idarə edilməsi','Podratçı şirkət','Rəhbərlik','Satın alma','Satış','Texniki şöbə','Tikinti və təmir','Yarımstansiya'];
+const carKey = v => String(v || '').toUpperCase().replace(/İ/g, 'I').replace(/[^0-9A-Z]/g, '');
+const carFmt = v => { const k = carKey(v), m = /^(\d\d)([A-Z]{2})(\d{3})$/.exec(k); return m ? m.slice(1).join('-') : String(v || '').trim().toUpperCase(); };
+const carFold = v => String(v || '').toLocaleLowerCase('az').replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/i̇/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g');
+const carNs = r => [r.n1, r.n2, r.n3].filter(x => carKey(x));
+const carState = r => r.status === 'Ləğv edilib' ? ['bad', 'Ləğv edilib', 0] : r.status === 'Müvəqqəti' ? (r.son && r.son < todayISO() ? ['bad', 'Vaxtı bitib ' + dShow(r.son), 0] : ['warn', 'Müvəqqəti' + (r.son ? ' — ' + dShow(r.son) + '-dək' : ''), 1]) : ['ok', 'Aktiv', 1];
+function carStats(){
+  const L = S.cars.rows, live = L.filter(r => carState(r)[2]), n = {}; L.forEach(r => carNs(r).forEach(x => { const k = carKey(x); n[k] = (n[k] || 0) + 1; }));
+  return {live, people: live.length, ok: live.reduce((a, r) => a + carNs(r).length, 0), exp: L.filter(r => r.status === 'Müvəqqəti' && r.son && r.son < todayISO()), dup: Object.keys(n).filter(k => n[k] > 1).map(carFmt), noN: live.filter(r => !carNs(r).length)};
+}
+const CARF = () => [{k:'name',label:'Ad, soyad, ata adı',req:true},{k:'sobe',label:'Şöbə',type:'list',opts:() => [...new Set([...S.cars.rows.map(r => r.sobe).filter(Boolean), ...CDEP])].sort((a, b) => a.localeCompare(b, 'az'))},{k:'vez',label:'Vəzifə'},{k:'tel',label:'Telefon',type:'tel'},
+  ...[1, 2, 3].flatMap(i => [{k:'m' + i,label:`Maşın ${i} — marka, model`},{k:'n' + i,label:`Maşın ${i} — dövlət nömrəsi`}]),
+  {k:'status',label:'Status',type:'select',opts:CST},{k:'son',label:'İcazə bitir (müvəqqəti üçün)',type:'date'},{k:'qeyd',label:'Qeyd'}];
+function carFix(v, self){
+  [1, 2, 3].forEach(i => v['n' + i] = carFmt(v['n' + i])); v.name = v.name.trim();
+  const mine = carNs(v).map(carKey), w = [];
+  S.cars.rows.forEach(r => { if (r !== self) carNs(r).forEach(x => { if (mine.includes(carKey(x))) w.push(`${x} — ${r.name}`); }); });
+  if (new Set(mine).size < mine.length) w.push('eyni nömrə bu işçidə iki dəfə yazılıb');
+  if (w.length) setTimeout(() => note('Diqqət: bu dövlət nömrəsi artıq siyahıda var:\n' + w.join('\n')), 60);
+  return v;
+}
+function addCar(){ modal('Yeni maşın qeydiyyatı', CARF(), {status:'Aktiv', n1: /\d/.test(sub.carQ || '') ? carFmt(sub.carQ) : ''}, v => { S.cars.rows.push({id:uid(), ...carFix(v)}); sub.carQ = ''; }); }
+function carHit(){
+  const q = sub.carQ || '', k = carKey(q); if (!/\d/.test(q) || k.length < 3) return '';
+  const hit = S.cars.rows.flatMap(r => carNs(r).filter(x => carKey(x).includes(k)).map(x => [r, x]));
+  const box = (c, t) => `<div class="panel" style="border-left:6px solid var(--${c});font-size:15px">${t}</div>`;
+  if (!hit.length) return box('bad', `<b style="color:var(--bad)">✕ ${esc(q.trim().toUpperCase())} — siyahıda yoxdur</b>`);
+  return hit.slice(0, 5).map(([r, x]) => { const s = carState(r); return box(s[2] ? s[0] : 'bad', `<b style="font-size:18px">${s[2] ? '✓' : '✕'} ${esc(x)}</b> <span class="tag ${s[0]}">${esc(s[1])}</span><br><b>${esc(r.name)}</b> · ${esc([r.sobe, r.vez].filter(Boolean).join(', '))}${r.tel ? ` · <a href="tel:${esc(r.tel.replace(/[^+\d]/g, ''))}">${esc(r.tel)}</a>` : ''}`); }).join('');
+}
+function carRows(){
+  const q = carFold((sub.carQ || '').trim()), k = carKey(sub.carQ), f = sub.carS || 'Hamısı', d = sub.carD || '';
+  return S.cars.rows.filter(r => (f === 'Hamısı' || (r.status || 'Aktiv') === f) && (!d || r.sobe === d) && (!q || carFold([r.name, r.sobe, r.vez, r.tel, r.m1, r.m2, r.m3, r.qeyd].join(' ')).includes(q) || (k && carNs(r).some(x => carKey(x).includes(k)))));
+}
+function carKeep(el){ sub.carQ = el.value; const p = el.selectionStart; render(); const s = $('#carQ'); if (s) { s.focus(); s.setSelectionRange(p, p); } }
+function rCar(){
+  const c = carStats(), rows = carRows(), dup = new Set(c.dup.map(carKey)), deps = [...new Set(S.cars.rows.map(r => r.sobe).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'az'));
+  if (sub.carD && !deps.includes(sub.carD)) { sub.carD = ''; return rCar(); }
+  let h = `<h2>Maşın qeydiyyatı</h2><p class="sub">Əraziyə buraxılan maşınların siyahısı. Nömrəni və ya adı yazın — tire və boşluq vacib deyil.</p>` + cardsHtml([
+    {k:'Buraxılan maşın', v:c.ok, s:c.people + ' işçi'}, {k:'Müvəqqəti', v:S.cars.rows.filter(r => r.status === 'Müvəqqəti').length, s:c.exp.length ? c.exp.length + ' vaxtı bitib' : 'icazə', color:c.exp.length ? 'var(--bad)' : ''},
+    {k:'Ləğv edilib', v:S.cars.rows.filter(r => r.status === 'Ləğv edilib').length, s:'buraxılmır'}, {k:'Təkrarlanan nömrə', v:c.dup.length, s:c.dup.join(', ') || 'yoxdur', color:c.dup.length ? 'var(--bad)' : ''}]);
+  const op = (l, x) => l.map(o => `<option value="${esc(o[0])}" ${o[0] === x ? 'selected' : ''}>${esc(o[1])}</option>`).join('');
+  h += `<div class="row noprint"><input type="search" id="carQ" placeholder="Nömrə, ad, telefon..." value="${esc(sub.carQ || '')}" oninput="carKeep(this)" autocomplete="off"><select onchange="sub.carD=this.value;render()">${op([['', 'Bütün şöbələr'], ...deps.map(x => [x, x])], sub.carD || '')}</select>
+    <select onchange="sub.carS=this.value;render()">${op(['Hamısı', ...CST].map(x => [x, x]), sub.carS || 'Hamısı')}</select>${RO() ? '' : '<button class="btn p" onclick="addCar()">+ Yeni qeyd</button>'}<button class="btn" onclick="exportCar()">Excel-ə ixrac</button><button class="btn" onclick="window.print()">Çap et</button></div>` + carHit();
+  h += rows.length ? table([{label:'№',n:1,f:(r, i) => i + 1},{k:'name',label:'Ad, soyad, ata adı'},{k:'sobe',label:'Şöbə'},{k:'vez',label:'Vəzifə'},{k:'tel',label:'Telefon'},
+    {label:'Maşın və dövlət nömrəsi',html:1,f:r => [1, 2, 3].filter(i => r['m' + i] || r['n' + i]).map(i => `<div style="white-space:nowrap"><b ${dup.has(carKey(r['n' + i])) ? 'style="color:var(--bad)"' : ''}>${r['n' + i] ? esc(r['n' + i]) : '<span class="tag warn">nömrə yoxdur</span>'}</b> <span class="muted">${esc(r['m' + i] || '')}</span></div>`).join('')},
+    {label:'Status',html:1,f:r => { const s = carState(r); return `<span class="tag ${s[0]}">${esc(s[1])}</span>`; }},{k:'qeyd',label:'Qeyd'}],
+    rows, r => modal('Maşın qeydiyyatı', CARF(), r, v => Object.assign(r, carFix(v, r)), () => S.cars.rows = S.cars.rows.filter(x => x !== r))) : `<div class="panel muted">${S.cars.rows.length ? 'Axtarışa uyğun qeyd tapılmadı.' : 'Hələ qeyd yoxdur — "+ Yeni qeyd" basın.'}</div>`;
+  $('#main').innerHTML = h;
+}
+function exportCar(){
+  const L = S.cars.rows, by = {}; carStats().live.forEach(r => { const o = by[r.sobe || '—'] = by[r.sobe || '—'] || [0, 0]; o[0]++; o[1] += carNs(r).length; });
+  xlsx(`Erazi_masin_qeydiyyati_${todayISO()}.xlsx`, [{name:'Maşın siyahısı', widths:[5,32,20,24,16,20,14,20,14,20,14,10,13,13,24], rows:[['AZZA QİDA FABRİKİ — ƏRAZİYƏ BURAXILAN MAŞINLARIN SİYAHISI'],
+    ['№','Ad, Soyad, Ata adı','Şöbə','Vəzifə','Telefon','Maşın 1','Dövlət nömrəsi','Maşın 2','Dövlət nömrəsi','Maşın 3','Dövlət nömrəsi','Maşın sayı','Status','İcazə bitir','Qeyd'],
+    ...L.map((r, i) => [i + 1, r.name, r.sobe, r.vez, r.tel, r.m1, r.n1, r.m2, r.n2, r.m3, r.n3, carNs(r).length, r.status, r.son ? dShow(r.son) : '', r.qeyd])]},
+    {name:'Xülasə', widths:[30,12,12], rows:[[`XÜLASƏ — ${dShow(todayISO())}`],['Şöbə','İşçi sayı','Maşın sayı'], ...Object.entries(by).sort((a, b) => a[0].localeCompare(b[0], 'az')).map(([k, o]) => [k, ...o]), ['Cəmi', carStats().people, carStats().ok]]}]);
 }
 
 /* ================= DƏYİŞİKLİK JURNALI ================= */
