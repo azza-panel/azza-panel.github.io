@@ -827,7 +827,7 @@ function rDash(){
     if (v.includes('vac')) q.push(`<button class="btn sm" onclick="addVac()">Məzuniyyət</button>`);
     if (v.includes('acc')) q.push(`<button class="btn sm" onclick="addAcc()">Təhvil-qəbul</button>`, `<button class="btn sm" onclick="addSale()">Satış</button>`);
     if (v.includes('rep')) q.push(`<button class="btn sm" onclick="addRep()">Yeni təmir işi</button>`);
-    h += `<div class="panel noprint quick"><b>Tez əlavə et:</b> ${q.join(' ')}</div>`;
+    if (q.length) h += `<div class="panel noprint quick"><b>Tez əlavə et:</b> ${q.join(' ')}</div>`;
   }
   $('#main').innerHTML = h;
 }
