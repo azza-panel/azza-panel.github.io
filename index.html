@@ -503,7 +503,7 @@ function exportShifts(){
     const rows = [[`${g.name} — ${monthName(M)}`], ['№','Ad, soyad', ...Array.from({length:n}, (_, i) => i+1), ...sc, 'İş günü','İstirahət','Məzuniyyət','İş saatı']];
     g.emps.forEach((e, i) => { const st = empStats(g, e); rows.push([i+1, e.name, ...Array.from({length:n}, (_, d) => e.codes[d]||''), ...sc.map(c => st.per[c]||0), st.work, st.rest, st.vac, st.hours]); });
     rows.push([]); rows.push(['Kodlar: ' + sc.map(c => `${c} = ${g.codes[c]} saat`).join('; ') + '; İ — istirahət; M — məzuniyyət; B — bülleten; E — ezamiyyət']);
-    return {name:g.name, rows, widths:[4,30,...Array(n).fill(4.5)]}; });
+    return {name:g.name, rows, codes:[2, 2 + n], widths:[4,30,...Array(n).fill(4.5)]}; });
   xlsx(`Novbe_qrafiki_${M}.xlsx`, sheets);
 }
 
@@ -1046,18 +1046,115 @@ function hrExport(){ const C = hrCalc(), L = C.live;
     {name:'Məzuniyyət qalığı', widths:[5,34,22,12,10,12,10,10], rows:[[`MƏZUNİYYƏT QALIĞI — ${dShow(todayISO())}`],['№','İşçi','Qrup','İşə qəbul','İllik','Açılış','İstifadə','Qalıq'], ...L.map((p, i) => [i + 1, hrShort(p.name), p.dep, p.e ? dShow(p.e.hired) : '', p.e ? num(p.e.annual) ?? '' : '', p.e && num(p.e.opening) != null ? num(p.e.opening) + p.cred : '', p.used, p.bal ?? ''])]},
     {name:'Məzuniyyətlər', widths:[34,14,12,12,8,12,30], rows:[['İşçi','Növü','Başlama','Son gün','Gün','İl','Qeyd'], ...[...HR.leave].sort((a, b) => b.start.localeCompare(a.start)).map(r => [hrShort(r.name), isAnnual(r) ? 'İllik' : r.type, dShow(r.start), dShow(hrEnd(r)), num(r.days), r.year || '', r.note || ''])]}]); }
 
+/* ================= ÜMUMİ EXCEL — yalnız rəhbər ================= */
+const REPSH = {asif:'Mühafizə', perviz:'Klininq', yaver:'Mühəndis', sehriyar:'Təhvil', istedad:'Təmir', sebuhi:'Yarımstansiya'};
+/* [bölmə, ixrac funksiyası, vərəq adları (sıra ilə), ayda məlumat varmı; null — aydan asılı deyil] */
+const REPX = [['water', () => exportWater(), ['Su sayğacı'], ym => S.water.rows.some(r => inMonth(r.date, ym))],
+  ['box', () => exportBox(), ['Boks jurnalı', 'Boks xülasə'], ym => S.boxes.rows.some(r => inMonth(r.date, ym))],
+  ['waste', () => exportWaste(), null, ym => R().waste.some(t => S.waste[t].some(r => inMonth(r.date, ym)))],
+  ['gi', () => exportGi(), null, ym => S.gi.rows.some(r => inMonth(r.date, ym))],
+  ['eq', () => exportEng(), null, () => S.eq.rows.length || S.flt.rows.length || S.pm.rows.length],
+  ['acc', () => exportScrap(), null, () => S.scrap.acc.length || S.scrap.sales.length],
+  ['rep', () => exportRep(), ['Təmir işləri', 'Təmir xülasə'], null],
+  ['car', () => exportCar(), ['Maşın siyahısı', 'Maşın xülasə'], null]];
+function repMonths(){
+  const m = new Set(), add = d => { if (/^\d{4}-\d{2}/.test(d || '')) m.add(d.slice(0, 7)); };
+  for (const d of DEPS) { const st = DBS[d]; if (!st) continue;
+    Object.entries(st.shifts.months).forEach(([k, x]) => { if ((x.groups || []).some(g => (g.emps || []).length)) add(k); });
+    [st.water.rows, st.boxes.rows, ...ROLES[d].waste.map(t => st.waste[t]), st.gi.rows, st.eq.rows, st.flt.rows, st.scrap.acc, st.scrap.sales, st.rep.rows].forEach((l, i) => { if (i === 0 && !ROLES[d].views.includes('water')) return; if (i === 1 && !ROLES[d].views.includes('box')) return; (l || []).forEach(r => add(r.date)); }); }
+  return [...m].sort();
+}
+const repBody = rows => { const h = xHdr(rows); return rows.filter((r, i) => i > h && r.some(v => v !== '' && v != null) && !/^(Cəmi|Orta|Kodlar)/.test(String(r[0] ?? ''))); };
+const repHas = sh => { const b = repBody(sh.rows); if (!b.length) return false; const n = b.flatMap(r => r.slice(1).filter(v => typeof v === 'number')); return !(/xülasə/i.test(sh.name) && n.length && n.every(v => !v)); };
+function buildReport(months, deps, hr){
+  const keep = {S, DEP, M, sg: sub.shiftGroup}, out = [], hours = new Map(), sm = [], multi = months.length > 1, r2 = v => Math.round((v || 0) * 100) / 100;
+  const put = (dep, name, title, sh) => { // eyni adlı vərəq — aylar alt-alta
+    const full = (sh.codes ? `Qrafik – ${sh.name}` : `${REPSH[dep]} – ${name}`).slice(0, 31).trim(), h = xHdr(sh.rows), t0 = sh.rows[0].length === 1; let o = out.find(x => x.name === full && x.dep === dep);
+    if (name === 'Nasazlıqlar') { const seen = o ? o._r : new Set(); sh = {...sh, _r:seen, rows: sh.rows.filter((r, i) => { const k = JSON.stringify(r); if (i > h && seen.has(k)) return false; seen.add(k); return true; })}; if (sh.rows.length <= h + 1) return; }
+    const body = JSON.stringify(sh.rows.slice(h)); if (o && o._b.has(body)) return;
+    if (!o) out.push(o = {name:full, dep, what:name, rows:[], widths:sh.widths, hdrs:[], titles:[], codes:sh.codes, _r:sh._r, _b:new Set(), n:0});
+    o._b.add(body); if (sh.codes) o.codes = [2, Math.max(o.codes[1], sh.codes[1])]; if (o.rows.length) o.rows.push([], []);
+    const at = o.rows.length, x = t0 ? 0 : 1; if (!t0) o.rows.push([title]); o.titles.push(at); o.hdrs.push(at + x + h); o.rows.push(...sh.rows); o.n += repBody(sh.rows).length; };
+  const metric = (dep, k, unit, f, how = 'sum') => { const v = months.map(ym => { M = ym; return r2(f(ym)); }); if (v.some(Boolean)) sm.push([ROLES[dep].name, k, unit, ...v, ...(multi ? [how === 'sum' ? r2(v.reduce((a, b) => a + b, 0)) : ''] : [])]); };
+  try {
+    for (const d of deps) {
+      if (!DBS[d]) continue; DEP = d; S = ensure(DBS[d]); const v = ROLES[d].views;
+      for (const ym of months) { M = ym; const md = S.shifts.months[ym];
+        if (v.includes('shift') && md && md.groups.some(g => g.emps.length)) {
+          XCOL = []; exportShifts(); const c = XCOL; XCOL = null;
+          c.forEach((sh, i) => { const g = md.groups[i]; if (!g.emps.length) return; put(d, 'Növbə qrafiki — ' + sh.name, '', sh);
+            g.emps.forEach(e => { const st = empStats(g, e), bg = st.per.BG || 0; let k = d + '|' + g.name + '|' + hrKey(e.name); while (hours.has(k) && hours.get(k).m[ym]) k += '#'; if (!hours.has(k)) hours.set(k, {name:e.name, dep:ROLES[d].name, g:g.name, m:{}});
+              if (e.name.length > hours.get(k).name.length) hours.get(k).name = e.name;
+              hours.get(k).m[ym] = [st.work - (+g.codes.BG > 0 ? bg : 0), r2(st.hours), bg, st.vac, st.sick]; }); });
+        }
+        for (const [k, fn, nm, has] of REPX) { if (!v.includes(k) || (has ? !has(ym) : ym !== months[months.length - 1])) continue;
+          XCOL = []; fn(); const c = XCOL; XCOL = null;
+          c.forEach((sh, i) => { if (!repHas(sh)) return; const n = (nm && nm[i]) || (sh.name === 'Xülasə' ? 'Tullantı xülasə' : sh.name); put(d, n, `${n} — ${monthName(ym)}`, sh); }); }
+      }
+      if (v.includes('shift')) { const L = [...hours.values()].filter(h => h.dep === ROLES[d].name); metric(d, 'Qrafikdə olan işçi', 'nəfər', ym => L.filter(h => h.m[ym]).length, ''); metric(d, 'Qrafik üzrə iş saatı', 'saat', ym => L.reduce((a, h) => a + (h.m[ym] ? h.m[ym][1] : 0), 0)); }
+      if (d === 'sebuhi') metric(d, 'Natamam növbə (2 nəfərdən az)', 'növbə', ym => opGaps(ym).length);
+      if (v.includes('water')) { metric(d, 'Su sərfiyyatı', 'm³', ym => waterStats(ym).tot); metric(d, 'Su — orta sutkalıq', 'm³', ym => waterStats(ym).avg, ''); }
+      if (v.includes('box')) metric(d, 'Yuyulan boks', 'ədəd', ym => boxStats(ym).tot);
+      const U = {meiset:'konteyner', vaxti:'kq', emal:'kq', plastik:'m³', cirkab:'m³', satis:'kq'};
+      ROLES[d].waste.forEach(t => { metric(d, WS[t].t + ' — miqdar', U[t], ym => wasteSum(ym)[t].qty); metric(d, `${WS[t].t} — ${WS[t].moneyLabel}`, 'AZN', ym => wasteSum(ym)[t].money); });
+      if (v.includes('gi')) { metric(d, 'Görülən işlər', 'qeyd', ym => giStats(ym).rows.length); metric(d, 'Görülən işlərə sərf olunan vaxt', 'saat', ym => giStats(ym).total); }
+      if (v.includes('eq')) { metric(d, 'Avadanlıq jurnalı', 'qeyd', ym => S.eq.rows.filter(r => inMonth(r.date, ym)).length); metric(d, 'Yeni nasazlıq', 'ədəd', ym => S.flt.rows.filter(r => inMonth(r.date, ym)).length); }
+      if (v.includes('sale')) { metric(d, 'Təhvil alınan avadanlıq və material', 'kq', ym => scrapStats(ym).accKg); metric(d, 'Satılan', 'kq', ym => scrapStats(ym).saleKg); metric(d, 'Satış məbləği', 'AZN', ym => scrapStats(ym).saleSum); }
+      if (v.includes('rep')) { metric(d, 'Təmir işləri', 'qeyd', ym => repStats(ym).month.length); metric(d, 'Tamamlanan təmir işi', 'ədəd', ym => repStats(ym).doneM.length); }
+      if (v.includes('car')) { const c = carStats(); if (c.ok) sm.push([ROLES[d].name, 'Əraziyə buraxılan maşın (bu günə)', 'ədəd', ...months.map(() => ''), ...(multi ? [''] : [])].map((x, i, a) => i === a.length - 1 ? c.ok : x)); }
+    }
+    if (hr && HR) { XCOL = []; hrExport(); const c = XCOL; XCOL = null; c.forEach(sh => { if (repHas(sh)) { out.push({...sh, dep:'hr', what:sh.name, n:repBody(sh.rows).length, hdrs:[xHdr(sh.rows)], titles: sh.rows[0].length === 1 ? [0] : []}); } }); }
+  } finally { XCOL = null; S = keep.S; DEP = keep.DEP; M = keep.M; sub.shiftGroup = keep.sg; }
+  const per = multi ? `${monthName(months[0])} – ${monthName(months[months.length - 1])}` : monthName(months[0]), ms = months.map(monthName);
+  const tot = multi ? ['Cəmi'] : [];
+  const S1 = {name:'Ümumi xülasə', what:'Ümumi xülasə', n:sm.length, widths:[22,42,12,...ms.map(() => 16),16], rows:[[`ÜMUMİ XÜLASƏ — ${per}`],['Şöbə','Göstərici','Vahid',...ms,...tot],...sm], freeze:[2,2]};
+  const HC = ['iş günü','saat','BG','M','B'], HL = [...hours.values()];
+  const S2 = {name:'İş saatları', what:'Bütün işçilərin iş saatları', n:HL.length, freeze:[2,2], widths:[5,34,20,24,...months.flatMap(() => [10,10,7,7,7]),...(multi ? [11,11,8,8,8] : [])],
+    rows:[[`İŞ SAATLARI — ${per}. İş günü BG-siz sayılır, saata BG saatı daxildir`],['№','Ad, soyad','Şöbə','Qrup',...ms.flatMap(m => HC.map(h => `${m} ${h}`)),...(multi ? HC.map(h => 'Cəmi ' + h) : [])],
+      ...HL.map((h, i) => { const c = months.map(m => h.m[m] || ['','','','','']); return [i + 1, h.name, h.dep, h.g, ...c.flat(), ...(multi ? HC.map((_, j) => r2(c.reduce((a, x) => a + (+x[j] || 0), 0))) : [])]; })]};
+  const body = [...(sm.length ? [S1] : []), ...(HL.length ? [S2] : []), ...out];
+  body.forEach(o => { if (o.hdrs && o.hdrs.length > 1) o.freeze = o.codes ? [2, 0] : [0, 0]; else if (o.codes) o.freeze = [2, o.hdrs[0] + 1]; });
+  const nameOf = o => o.dep === 'hr' ? 'Məzuniyyət və BG' : o.dep ? ROLES[o.dep].name : 'Bütün şöbələr';
+  const idx0 = {name:'Mündəricat', widths:[5,48,26], rows:[[`AZZA QİDA FABRİKİ — ÜMUMİ HESABAT, ${per}`],['№','Vərəq (keçid üçün basın)','Şöbə'],...body.map((o, i) => [i + 1, o.what, nameOf(o)]),[''],[`Hazırlanıb: ${new Date().toLocaleString('az-AZ')}. Məlumatı olmayan bölmələr fayla düşmür.`]], links:Object.fromEntries(body.map((_, i) => [i + 2, i + 1]))};
+  return {sheets:[idx0, ...body], months, count:body.length};
+}
+function repPanel(){
+  const all = repMonths(), a = sub.r1 || M, b = sub.r2 || M;
+  return `<div class="panel"><b>📊 Ümumi Excel — bütün şöbələr bir faylda</b><p class="hint">Qrafiklər, işçilərin iş saatları və bütün statistikalar. Birinci vərəqdə mündəricat, sonra ümumi xülasə var. Bir neçə ay seçsəniz, aylar eyni vərəqdə alt-alta gəlir. Bu bölmə yalnız sizdə görünür.</p>
+    <div class="row"><label>Aydan</label><input type="month" id="r1" value="${a}" onchange="sub.r1=this.value"><label>Aya qədər</label><input type="month" id="r2" value="${b}" onchange="sub.r2=this.value">
+      <button class="btn sm" onclick="sub.r1=sub.r2='${todayISO().slice(0, 7)}';render()">Bu ay</button>${all.length ? `<button class="btn sm" onclick="sub.r1='${all[0]}';sub.r2='${all[all.length - 1]}';render()">Bütün dövr (${monthName(all[0])} – ${monthName(all[all.length - 1])})</button>` : ''}</div>
+    <div class="row" style="margin-top:8px">${[...DEPS.map(d => [d, ROLES[d].name]), ['hr', '🔒 Məzuniyyət və BG']].map(([k, l]) => `<label style="display:inline-flex;gap:5px;align-items:center;margin-right:8px"><input type="checkbox" data-rep="${k}" ${(sub.rOff || []).includes(k) ? '' : 'checked'} onchange="sub.rOff=[...document.querySelectorAll('[data-rep]')].filter(x=>!x.checked).map(x=>x.dataset.rep)">${l}</label>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn p" id="repBtn" onclick="repExport()">Ümumi Excel-i endir</button><span class="hint" id="repMsg"></span></div></div>`;
+}
+async function repExport(){
+  if (!REHBER() || !CFG.admin) return;
+  let a = $('#r1').value || M, b = $('#r2').value || a; if (a > b) [a, b] = [b, a]; const pick = [...document.querySelectorAll('[data-rep]')].filter(x => x.checked).map(x => x.dataset.rep);
+  if (!pick.length) { toast('Ən azı bir şöbə seçin'); return; }
+  const say = t => { const e = $('#repMsg'); if (e) e.textContent = t; }, btn = $('#repBtn'); if (btn) btn.disabled = true; say('Son məlumat oxunur...');
+  try {
+    for (let i = 0; busy && i < 60; i++) await new Promise(r => setTimeout(r, 500));
+    await rehberSync(); if (pick.includes('hr') && !HR) await hrLoad();
+    const months = []; for (let m = a; m <= b && months.length < 36; m = addDays(m + '-28', 5).slice(0, 7)) months.push(m);
+    const deps = DEPS.filter(d => pick.includes(d)), has = new Set(repMonths()), use = months.filter(m => has.has(m)), r = buildReport(use.length ? use : [b], deps, pick.includes('hr'));
+    const bad = [...deps.filter(d => !DBS[d] || (DSYNC[d] && DSYNC[d].err)).map(d => ROLES[d].name), ...(pick.includes('hr') && !HR ? ['Məzuniyyət və BG'] : [])];
+    if (!r.count) { say(''); note('Seçilən dövr üçün məlumat yoxdur.'); return; }
+    xlsx(`AZZA_Umumi_hesabat_${a}${a === b ? '' : '_' + b}.xlsx`, r.sheets);
+    say(`Hazırdır: ${r.count} vərəq.` + (bad.length ? ` ⚠ Buluddan yenilənmədi: ${bad.join(', ')} — bu şöbələrin məlumatı köhnə ola bilər.` : ''));
+  } catch(e) { say(''); note('Hesabat hazırlanmadı: ' + (e.message || e)); } finally { const x = $('#repBtn'); if (x) x.disabled = false; }
+}
+
 /* ================= SETTINGS ================= */
 function rSet(){
   let size = 0; try { size = (localStorage.getItem(LSK())||'').length; } catch(e) {}
-  $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">${REHBER() ? 'Rəhbər paneli — bütün şöbələrin məlumatına buluddan baxış' : esc(R().name) + ' paneli. Məlumatlar bu kompüterdə və buludda saxlanılır.'}</p>${REHBER() ? rehberSettings() : shareSettings()}
+  $('#main').innerHTML = `<h2>Ayarlar və ehtiyat nüsxə</h2><p class="sub">${REHBER() ? 'Rəhbər paneli — bütün şöbələrin məlumatına buluddan baxış' : esc(R().name) + ' paneli. Məlumatlar bu kompüterdə və buludda saxlanılır.'}</p>${REHBER() ? (CFG.admin ? repPanel() : '') + rehberSettings() : shareSettings()}
   ${!REHBER() && R().views.includes('box') ? `<div class="panel"><b>Köhnə jurnaldan köçürmə</b><p class="hint">Köhnə "Boks yuma və tullantı jurnalı" proqramında: Ayarlar → "Ehtiyat nüsxəni endir (.json)". Sonra həmin faylı burada seçin — boks, vaxtı bitmiş, təkrar emal və plastik qeydləri əlavə olunur, təkrarlananlar ötürülür.</p><button class="btn p" onclick="$('#fileIn').click()">Köhnə jurnaldan idxal et (.json)</button></div>` : ''}
   <div class="panel"><b>📱 Telefona quraşdırma</b><p class="hint">Telefonda bu linki Chrome-da açın → sağ yuxarıda ⋮ → <b>"Ana ekrana əlavə et"</b> (iPhone-da Safari → Paylaş → "Ana ekrana əlavə et"). Panel tətbiq kimi açılacaq. Sağ altdakı <b>+</b> düyməsi ilə tez qeyd əlavə edin; qeyd pəncərəsində <b>📷</b> ilə kameradan şəkil çəkin.</p></div>
   <div class="panel"><b>Panelin növü</b><p class="hint">Hazırda: <b>${REHBER() ? (CFG.admin ? 'Rəhbər (tam icazə)' : 'Rəhbər (baxış)') : esc(R().name) + ' — ' + esc(R().who)}</b>. Başqa şöbənin panelinə keçmək lazım olsa dəyişin (bu kompüterdəki məlumat silinmir).</p><button class="btn" onclick="changeRole()">Paneli dəyiş</button></div>
   <div class="panel"><b>Ehtiyat nüsxə</b><p class="hint">JSON faylı bütün məlumatları saxlayır. Başqa kompüterə keçirmək və ya bərpa etmək üçün istifadə edin.</p>
-    <div class="row"><button class="btn p" onclick="backup()">Ehtiyat nüsxəni endir (.json)</button><button class="btn" onclick="$('#fileIn').click()">Ehtiyat nüsxədən bərpa et</button><button class="btn" onclick="exportAll()">Bu ayın hamısını Excel-ə ixrac</button></div>
+    <div class="row"><button class="btn p" onclick="backup()">Ehtiyat nüsxəni endir (.json)</button><button class="btn" onclick="$('#fileIn').click()">Ehtiyat nüsxədən bərpa et</button>${REHBER() ? '' : '<button class="btn" onclick="exportAll()">Bu ayın hamısını Excel-ə ixrac</button>'}</div>${REHBER() ? `<p class="hint">Ehtiyat nüsxə hazırda seçilmiş şöbəyə aiddir: <b>${esc(R().name)}</b>.</p>` : ''}
     <p class="hint">Hazırki həcm: ${fmt(size/1024)} KB · Yadda saxlama: ${saveOk?'<span class="tag ok">işləyir</span>':'<span class="tag bad">işləmir</span>'}</p></div>
-  <div class="panel"><b>Boş vəziyyətə qayıt</b><p class="hint">Bu kompüterdəki bütün məlumatları silir (bulud dəyişmir, əgər qoşulmayıbsınızsa).</p>
-    <button class="btn d" onclick="ask('Bütün dəyişikliklər silinsin və ilkin məlumatlar bərpa olunsun?','Sıfırla').then(ok=>{if(ok){S=seedState();base=null;save();render();toast('İlkin məlumatlar bərpa olundu')}})">Sıfırla</button></div>
+  ${REHBER() ? '' : `<div class="panel"><b>Boş vəziyyətə qayıt</b><p class="hint">Bu kompüterdəki bütün məlumatları silir (bulud dəyişmir, əgər qoşulmayıbsınızsa).</p>
+    <button class="btn d" onclick="ask('Bütün dəyişikliklər silinsin və ilkin məlumatlar bərpa olunsun?','Sıfırla').then(ok=>{if(ok){S=seedState();base=null;save();render();toast('İlkin məlumatlar bərpa olundu')}})">Sıfırla</button></div>`}
   <div class="panel"><b>Necə işləyir</b><ul class="hint" style="font-size:13px">
     <li>Yuxarıdakı <b>Ay</b> seçimi bütün bölmələrə təsir edir.</li>
     <li>Cədvəldə sətrə klik edin — redaktə/silmə pəncərəsi açılır.</li>
@@ -1106,23 +1203,32 @@ function zip(files){
   const cs = cen.reduce((s,x)=>s+x.length,0); const e = new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,cs,true); e.setUint32(16,off,true);
   return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
+let XCOL = null;
+const xHdr = rows => { const h = rows.findIndex((r, i) => i > 0 && r.length > 2 && r.every(v => typeof v === 'string' || typeof v === 'number') && i < 4 && r.some(v => typeof v === 'string'));
+  return rows.length > 1 && rows[0].length === 1 ? (h > 0 ? h : 1) : 0; };
 function xlsx(fname, sheets){
+  if (XCOL) { XCOL.push(...sheets); return; }
   const x = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
   const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
   const used = new Set(); const names = sheets.map(s => { let n = x(s.name).replace(/[\\/?*\[\]:]/g, ' ').slice(0, 31) || 'Vərəq'; let k = n, i = 2; while (used.has(k)) k = n.slice(0, 28) + ' ' + i++; used.add(k); return k; });
+  const pal = [...new Set(sheets.filter(s => s.codes).flatMap(s => s.rows.flatMap(r => r.slice(s.codes[0], s.codes[1]).filter(v => typeof v === 'string' && COLORS[v]).map(v => COLORS[v]))))];
+  const fillOf = v => typeof v === 'string' && COLORS[v] ? pal.indexOf(COLORS[v]) : -1;
   const files = [];
   files.push(['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`]);
   files.push(['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`]);
   files.push(['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`]);
   files.push(['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
-  files.push(['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]);
+  files.push(['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF1F5FAD"/><name val="Calibri"/></font></fonts><fills count="${3 + pal.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill>${pal.map(c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c.slice(1).toUpperCase()}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${5 + pal.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>${pal.map((_, i) => `<xf numFmtId="0" fontId="0" fillId="${3 + i}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>`).join('')}<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]);
   sheets.forEach((s, si) => {
-    const hdr = s.rows.findIndex((r, i) => i > 0 && r.length > 2 && r.every(v => typeof v === 'string' || typeof v === 'number') && i < 4 && r.some(v => typeof v === 'string'));
-    const hi = s.rows.length > 1 && s.rows[0].length === 1 ? (hdr > 0 ? hdr : 1) : 0;
-    const rows = s.rows.map((r, ri) => `<row r="${ri+1}">${r.map((v, ci) => { if (v == null || v === '') return ''; const ref = col(ci) + (ri+1); const st = ri === 0 && s.rows[0].length === 1 ? 3 : ri === hi ? 1 : r.length > 1 ? 2 : 0;
+    const hi = xHdr(s.rows), H = s.hdrs || [hi], T = s.titles || (s.rows.length && s.rows[0].length === 1 ? [0] : []), Hs = new Set(H), Ts = new Set(T);
+    const rows = s.rows.map((r, ri) => `<row r="${ri+1}">${r.map((v, ci) => { if (v == null || v === '') return ''; const ref = col(ci) + (ri+1); let st = Ts.has(ri) ? 3 : Hs.has(ri) ? 1 : r.length > 1 ? 2 : 0;
+      if (st === 2 && s.codes && ci >= s.codes[0] && ci < s.codes[1] && fillOf(v) > -1) st = 4 + fillOf(v);
+      if (st === 2 && s.links && s.links[ri] && ci === 1) st = 4 + pal.length;
       return typeof v === 'number' && isFinite(v) ? `<c r="${ref}" s="${st}"><v>${v}</v></c>` : `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`; }).join('')}</row>`).join('');
     const cols = s.widths ? `<cols>${s.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
-    files.push([`xl/worksheets/sheet${si+1}.xml`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${hi+1}" topLeftCell="A${hi+2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${rows}</sheetData><pageSetup orientation="landscape"/></worksheet>`]);
+    const fz = s.freeze || [0, hi + 1], pane = fz[0] || fz[1] ? `<pane ${fz[0] ? `xSplit="${fz[0]}" ` : ''}${fz[1] ? `ySplit="${fz[1]}" ` : ''}topLeftCell="${col(fz[0])}${fz[1] + 1}" activePane="${fz[0] && fz[1] ? 'bottomRight' : fz[0] ? 'topRight' : 'bottomLeft'}" state="frozen"/>` : '';
+    const links = s.links ? `<hyperlinks>${Object.entries(s.links).map(([ri, n]) => `<hyperlink ref="B${+ri + 1}" location="'${names[n].replace(/'/g, "''")}'!A1" display="${names[n]}"/>`).join('')}</hyperlinks>` : '';
+    files.push([`xl/worksheets/sheet${si+1}.xml`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>${cols}<sheetData>${rows}</sheetData>${links}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`]);
   });
   dl(fname, zip(files));
 }
