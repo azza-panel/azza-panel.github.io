@@ -525,8 +525,9 @@ function exportShifts(){
 /* ================= WATER ================= */
 function waterRows(){
   const rows = [...S.water.rows].sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
-  let prev = S.water.startReading;
-  return rows.map(r => { const c = prev == null || r.reading == null ? null : r.reading - prev; if (r.reading != null) prev = r.reading; return {...r, cons:c}; });
+  /* startDate-dən əvvəlki (tarixi) göstəricilər ayrıca zəncirdir: aradakı boşluq bir günün sərfiyyatı kimi sayılmır */
+  let prev = null, live = false; const sd = S.water.startDate || '';
+  return rows.map(r => { if (!live && r.date > sd) { live = true; prev = S.water.startReading ?? prev; } const c = prev == null || r.reading == null ? null : r.reading - prev; if (r.reading != null) prev = r.reading; return {...r, cons:c}; });
 }
 function waterStats(ym){
   const rows = waterRows().filter(r => inMonth(r.date, ym)); const v = rows.map(r => r.cons).filter(x => x != null);
