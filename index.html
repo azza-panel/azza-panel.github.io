@@ -52,7 +52,7 @@ nav .sep{height:1px;background:var(--line);margin:8px 0}
 .depcard{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px 16px;margin-bottom:14px}
 .depcard h3{margin:0 0 4px}
 .minicards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
-.minicards div{background:var(--acc2);border-radius:8px;padding:8px 12px;min-width:130px}
+.minicards>div{background:var(--acc2);border-radius:8px;padding:8px 12px;min-width:130px}
 .minicards .k{font-size:12px;color:var(--mut,#667085)}
 .minicards .v{font-size:18px;font-weight:600}
 main{flex:1;padding:18px 22px;min-width:0}
@@ -107,9 +107,20 @@ input[type=search]{min-width:220px}
 .form .calc{font-weight:600}
 .mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .mfoot .sp{flex:1}
-.bars{display:block;width:100%;height:190px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:1000px){.two{grid-template-columns:1fr}nav{width:160px}}
+.vb{display:flex;height:190px;margin-top:14px}.vy{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--mute);text-align:right;padding-right:6px;min-width:38px;margin:-7px 0;font-variant-numeric:tabular-nums}
+.vp{position:relative;flex:1;display:flex;border-bottom:1px solid #c9ced6;min-width:0}.vg{position:absolute;left:0;right:0;height:1px;background:#eceff3}
+.vc{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;outline:0}.vc b{display:block;width:calc(100% - 2px);max-width:34px;background:var(--acc);border-radius:4px 4px 0 0;min-height:0}.vc b.f{background:var(--bad)}.vc b.d{background:#9dbbdc}.vc:hover b,.vc:focus b{filter:brightness(.85)}
+.vc em{font-style:normal;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:2px;white-space:nowrap}
+.vl{position:absolute;left:0;right:0;border-top:1px dashed var(--ink);pointer-events:none}.vl span{position:absolute;right:0;bottom:1px;font-size:11px;font-style:normal;color:var(--ink);background:rgba(255,255,255,.85);padding:0 3px}
+.vx{display:flex;margin-left:44px;font-size:11px;color:var(--mute)}.vx span{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:visible}.vk{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--bad)}
+.hb{margin-top:10px;display:grid;grid-template-columns:fit-content(42%) minmax(40px,1fr) auto;gap:7px 10px;align-items:center;font-size:13px}.hr1{display:contents}.hr1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hr1 div{background:#f0f2f5;border-radius:4px;height:12px}.hr1 b{display:block;height:12px;background:var(--acc);border-radius:0 4px 4px 0;min-width:2px}.hr1 b.f{background:var(--bad)}.hr1 em{font-style:normal;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tip{position:fixed;z-index:80;background:#1d2433;color:#fff;font-size:12px;padding:5px 9px;border-radius:6px;pointer-events:none;display:none;max-width:260px}
+.kpi{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}.kpi.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.kpi:hover{border-color:var(--acc)}
+.spk{display:flex;align-items:flex-end;gap:2px;height:26px;margin-top:auto;padding-top:8px;box-sizing:content-box}.spk i{flex:1;background:#c5d6ea;border-radius:2px 2px 0 0;min-height:1px}.spk i.c{background:var(--acc)}
+.dl{font-size:12px;margin-top:2px;color:var(--mute)}.dl b.g{color:var(--ok)}.dl b.r{color:var(--bad)}
+.cov td,.cov th{text-align:center;padding:4px 2px;font-size:12px;min-width:20px}.cov td.x{background:#fbe3e1;color:var(--bad);font-weight:700}.cov td:first-child,.cov th:first-child{min-width:32px;font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}nav{width:160px}}
 .hint{font-size:12px;color:var(--mute)}
 .toast{position:fixed;bottom:18px;right:18px;background:#14335a;color:#fff;padding:10px 14px;border-radius:8px;z-index:60;font-size:13px}
 @media print{header,nav,.noprint,.btn,.tabs,.pal{display:none!important}main{padding:0}.panel,.card{border:0}body{background:#fff}}
@@ -121,7 +132,7 @@ input[type=search]{min-width:220px}
  nav button.on{border-bottom-color:var(--acc)}nav .deps{display:contents}nav .sep{display:none}
  main{padding:12px 10px 90px}h2{font-size:18px}
  .cards{grid-template-columns:1fr 1fr;gap:8px}.card{padding:10px}.card .v{font-size:18px}
- .two{grid-template-columns:1fr}
+ .two{grid-template-columns:minmax(0,1fr)}
  .form{grid-template-columns:1fr;gap:3px}.form label{margin-top:8px}
  .modal-bg{padding-top:0;align-items:stretch}.modal{width:100vw;max-height:100vh;height:100%;border-radius:0;padding:14px}
  .mfoot{position:sticky;bottom:-14px;background:#fff;padding:12px 0;margin-bottom:-14px;border-top:1px solid var(--line)}
@@ -280,7 +291,7 @@ function save(silent){
 }
 
 /* ---------- navigation ---------- */
-const VIEWS = [['all','Ümumi baxış'],['dash','Ümumi panel'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['gi','Görülən işlər'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['acc','Təhvil-qəbul aktı'],['sale','Satış'],['rep','Təmir işləri'],['car','Maşın qeydiyyatı'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
+const VIEWS = [['all','Ümumi baxış'],['dash','Dashboard'],['shift','Növbə qrafikləri'],['water','Su sayğacı'],['box','Boks yuma'],['waste','Tullantılar'],['vac','Məzuniyyət və BG'],['gi','Görülən işlər'],['eq','Avadanlıq jurnalı'],['flt','Nasazlıq və təmir'],['pm','Planlı texniki xidmət'],['acc','Təhvil-qəbul aktı'],['sale','Satış'],['rep','Təmir işləri'],['car','Maşın qeydiyyatı'],['log','Dəyişiklik jurnalı'],['set','Ayarlar']];
 let view = 'dash', M = '2026-11';
 const sub = {shiftGroup:0, waste:'meiset', vac:'bal', paint:null};
 function nav(){
@@ -357,17 +368,21 @@ function table(cols, rows, onRow, foot){
   setTimeout(() => { const t = document.getElementById(id); if (t && onRow) t.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => onRow(rows[+tr.dataset.i])); });
   return `<div class="tw"><table id="${id}"><thead><tr>${h}</tr></thead><tbody>${b || `<tr><td colspan="${cols.length}" class="muted c">Bu ay üçün qeyd yoxdur</td></tr>`}</tbody>${f?`<tfoot>${f}</tfoot>`:''}</table></div>`;
 }
+function niceMax(v){ if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)); return [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].map(x => x * p).find(x => x >= v) || v; }
+const fmtA = v => fmt(v, v % 1 ? (Math.abs(v) < 10 ? 1 : 0) : 0);
 function bars(vals, labels, opt = {}){
-  const W = 900, H = 190, pl = 44, pb = 22, pt = 10;
-  const mx = Math.max(1, ...vals.map(v => v || 0), opt.line || 0) * 1.1;
-  const bw = (W - pl - 6) / Math.max(1, vals.length);
-  let s = `<svg class="bars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
-  for (let i = 0; i <= 4; i++) { const y = pt + (H - pb - pt) * i / 4; s += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#eceff3"/><text x="${pl-6}" y="${y+4}" font-size="10" text-anchor="end" fill="#667085">${fmt(mx*(1-i/4))}</text>`; }
-  vals.forEach((v, i) => { if (v == null) return; const h = (H - pb - pt) * v / mx; const c = opt.color ? opt.color(v, i) : '#1f5fa8';
-    s += `<rect x="${pl + i*bw + bw*0.15}" y="${H - pb - h}" width="${bw*0.7}" height="${h}" fill="${c}" rx="2"><title>${esc(labels[i])}: ${fmt(v)}</title></rect>`; });
-  labels.forEach((l, i) => { if (vals.length > 20 && i % 2) return; s += `<text x="${pl + i*bw + bw/2}" y="${H-6}" font-size="10" text-anchor="middle" fill="#667085">${esc(l)}</text>`; });
-  if (opt.line) { const y = H - pb - (H - pb - pt) * opt.line / mx; s += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#c0362c" stroke-dasharray="5 4"/><text x="${W-4}" y="${y-4}" font-size="10" text-anchor="end" fill="#c0362c">${esc(opt.lineLabel||'')}</text>`; }
-  return s + '</svg>';
+  const mx = niceMax(Math.max(0, ...vals.map(v => v || 0), opt.line || 0) * (opt.values ? 1.08 : 1)), n = vals.length, step = Math.ceil(n / 16), u = opt.unit ? ' ' + opt.unit : '', flag = opt.color ? vals.map((v, i) => v != null && opt.color(v, i) !== '#1f5fa8') : [];
+  return `<div class="vb"><div class="vy">${[1, .75, .5, .25, 0].map(k => `<span>${fmtA(mx * k)}</span>`).join('')}</div><div class="vp">${[0, .25, .5, .75].map(k => `<i class="vg" style="top:${k * 100}%"></i>`).join('')}
+    ${vals.map((v, i) => `<div class="vc" tabindex="0" data-tip="${esc((opt.tips && opt.tips[i]) || labels[i])}: ${v == null ? 'məlumat yoxdur' : fmtA(v) + u}${flag[i] ? ' — kənarlaşma' : ''}">${v == null ? '' : `${opt.values ? `<em>${fmtA(v)}</em>` : ''}<b class="${flag[i] ? 'f' : opt.dim && opt.dim(i) ? 'd' : ''}" style="height:${Math.max(0, v) / mx * 100}%"></b>`}</div>`).join('')}
+    ${opt.line ? `<i class="vl" style="bottom:${opt.line / mx * 100}%"><span>${esc(opt.lineLabel || '')} ${fmtA(opt.line)}</span></i>` : ''}</div></div>
+    <div class="vx">${labels.map((l, i) => `<span>${i % step ? '' : esc(l)}</span>`).join('')}</div>${flag.some(Boolean) ? '<div class="hint"><span class="vk"></span> kənarlaşma</div>' : ''}`;
+}
+function hbars(list, opt = {}){ const mx = Math.max(opt.max || 0, ...list.map(x => x[1] || 0)) || 1;
+  return `<div class="hb">${list.map(([l, v, t, bad]) => `<div class="hr1" title="${esc(l)}"><span>${esc(l)}</span><div><b class="${bad ? 'f' : ''}" style="width:${Math.max(0, v) / mx * 100}%"></b></div><em>${esc(t ?? fmtA(v))}</em></div>`).join('')}</div>`; }
+document.addEventListener('mouseover', e => showTip(e.target)); document.addEventListener('focusin', e => showTip(e.target)); document.addEventListener('focusout', () => showTip(null)); document.addEventListener('scroll', () => showTip(null), true);
+function showTip(t){ const c = t && t.closest && t.closest('[data-tip]'); let x = document.getElementById('tip'); if (!c) { if (x) x.style.display = 'none'; return; }
+  if (!x) { x = document.createElement('div'); x.id = 'tip'; document.body.appendChild(x); } x.textContent = c.dataset.tip; x.style.display = 'block';
+  const r = c.getBoundingClientRect(), w = x.offsetWidth; x.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; x.style.top = Math.max(6, r.top - x.offsetHeight - 4) + 'px';
 }
 
 /* ================= SHIFTS ================= */
@@ -398,7 +413,7 @@ function empStats(g, e){
 function onDuty(ds){
   const ym = ds.slice(0,7), md = S.shifts.months[ym]; if (!md) return [];
   const di = +ds.slice(8) - 1;
-  return md.groups.map(g => ({g, list: g.emps.filter(e => (e.codes[di]||'') in g.codes && +g.codes[e.codes[di]] > 0).map(e => ({name:e.name, code:e.codes[di]}))}));
+  return md.groups.map(g => ({g, list: g.emps.filter(e => e.codes[di] !== 'BG' && (e.codes[di]||'') in g.codes && +g.codes[e.codes[di]] > 0).map(e => ({name:e.name, code:e.codes[di]}))}));
 }
 function rShift(){
   const md = monthData(M);
@@ -614,28 +629,33 @@ const WS = {
 };
 for (const t in WS) { WS[t].fields.push({...FOTO, label:'Şəkillər (akt, qəbz, maşın)'}); }
 function uniq(t, k){ return [...new Set(S.waste[t].map(r => r[k]).filter(Boolean))]; }
+/* məbləğləri yalnız rəhbər və satış üzrə Şəhriyar görür */
+const MON = () => REHBER() || ROLE() === 'sehriyar';
+const MONK = ['xerc', 'mebleg', 'qiymet', 'tarif'];
+const wCols = D => MON() ? D.cols : D.cols.filter(c => !MONK.includes(c[0]));
+const wFields = D => MON() ? D.fields : D.fields.filter(f => !MONK.includes(f.k));
 function wasteRows(t, ym){ return S.waste[t].filter(r => inMonth(r.date, ym)).sort((a,b)=>a.date.localeCompare(b.date)).map(r => ({...r, ...WS[t].calc(r), _r:r})); }
 function wasteSum(ym){ const o = {}; for (const t in WS) { const rows = wasteRows(t, ym); o[t] = {n:rows.length, qty:sum(rows, r=>r[WS[t].qty]), money:sum(rows, r=>r[WS[t].money])}; } return o; }
 function rWaste(){
   const t = sub.waste, D = WS[t], rows = wasteRows(t, M), ws = wasteSum(M), MY = R().waste;
-  let h = `<h2>Tullantılar</h2><p class="sub">${monthName(M)} — daşınma, utilizasiya və satış jurnalları</p><div class="cards">${MY.map(k => `<div class="card"><div class="k">${WS[k].t}</div><div class="v" ${k === 'satis' ? 'style="color:var(--ok)"' : ''}>${fmt(ws[k].qty, ws[k].qty % 1 ? 2 : 0)} <small style="font-size:13px">${{say:'konteyner', kg:'kg', hecm:'m³'}[WS[k].qty] || ''}</small></div><div class="s">${ws[k].n} qeyd · ${WS[k].moneyLabel} ${fmt2(ws[k].money)} ₼</div></div>`).join('')}</div>`;
+  let h = `<h2>Tullantılar</h2><p class="sub">${monthName(M)} — daşınma, utilizasiya və satış jurnalları</p><div class="cards">${MY.map(k => `<div class="card"><div class="k">${WS[k].t}</div><div class="v" ${k === 'satis' ? 'style="color:var(--ok)"' : ''}>${fmt(ws[k].qty, ws[k].qty % 1 ? 2 : 0)} <small style="font-size:13px">${{say:'konteyner', kg:'kg', hecm:'m³'}[WS[k].qty] || ''}</small></div><div class="s">${ws[k].n} qeyd${MON() ? ` · ${WS[k].moneyLabel} ${fmt2(ws[k].money)} ₼` : ''}</div></div>`).join('')}</div>`;
   h += `<div class="tabs">${Object.entries(WS).filter(([k]) => MY.includes(k)).map(([k,x]) => `<button class="${k===t?'on':''}" onclick="sub.waste='${k}';render()">${x.t} (${ws[k].n})</button>`).join('')}</div>`;
-  h += `<div class="row noprint"><button class="btn p" onclick="addWaste()">+ Yeni qeyd</button><button class="btn" onclick="wasteParams()">Tariflər</button><button class="btn" onclick="exportWaste()">Excel-ə ixrac (bütün jurnallar)</button><button class="btn" onclick="window.print()">Çap et</button></div>`;
+  h += `<div class="row noprint"><button class="btn p" onclick="addWaste()">+ Yeni qeyd</button>${MON() ? '<button class="btn" onclick="wasteParams()">Tariflər</button>' : ''}<button class="btn" onclick="exportWaste()">Excel-ə ixrac (bütün jurnallar)</button><button class="btn" onclick="window.print()">Çap et</button></div>`;
   if (t === 'emal') { const by = {}; rows.forEach(r => { const m = r.material || '—'; by[m] = by[m] || {kg:0, m:0}; by[m].kg += num(r.kg)||0; by[m].m += r.mebleg; });
     const sold = {}; wasteRows('satis', M).forEach(r => { const m = r.material||'—'; sold[m] = (sold[m]||0) + (num(r.kg)||0); });
-    h += `<div class="panel"><b>Material üzrə (${monthName(M)})</b>` + table([{label:'Material',k:'m'},{label:'Yığılıb kg',n:1,f:r=>fmt(r.kg)},{label:'Satılıb kg',n:1,f:r=>fmt(sold[r.m]||0)},{label:'Anbarda qalıq kg',n:1,f:r=>fmt(r.kg-(sold[r.m]||0))},{label:'Dəyər AZN',n:1,f:r=>fmt2(r.v)}], Object.entries(by).map(([m,x])=>({m, kg:x.kg, v:x.m}))) + `</div>`; }
-  const fixed = D.cols.map(([k,l,n]) => ({label:l, n, f: r => k==='date' ? dShow(r.date) : n ? (k===D.money||k==='qiymet'||k==='tarif'||k==='hesabi' ? fmt2(num(r[k])) : fmt(num(r[k]), num(r[k])%1?2:0)) : r[k]}));
-  const foot = D.cols.map(([k], i) => i===0 ? 'Cəmi' : k===D.money ? fmt2(sum(rows,r=>r[k])) : k===D.qty || k==='eded' ? fmt(sum(rows,r=>num(r[k])||0)) : '');
-  h += table([{label:'№',f:(r,i)=>i+1}, ...fixed, phCol], rows, r => modal(D.t, D.fields, r._r, v => Object.assign(r._r, v), () => S.waste[t] = S.waste[t].filter(x => x !== r._r)), ['',...foot,'']);
+    h += `<div class="panel"><b>Material üzrə (${monthName(M)})</b>` + table([{label:'Material',k:'m'},{label:'Yığılıb kg',n:1,f:r=>fmt(r.kg)},{label:'Satılıb kg',n:1,f:r=>fmt(sold[r.m]||0)},{label:'Anbarda qalıq kg',n:1,f:r=>fmt(r.kg-(sold[r.m]||0))},...(MON() ? [{label:'Dəyər AZN',n:1,f:r=>fmt2(r.v)}] : [])], Object.entries(by).map(([m,x])=>({m, kg:x.kg, v:x.m}))) + `</div>`; }
+  const fixed = wCols(D).map(([k,l,n]) => ({label:l, n, f: r => k==='date' ? dShow(r.date) : n ? (k===D.money||k==='qiymet'||k==='tarif'||k==='hesabi' ? fmt2(num(r[k])) : fmt(num(r[k]), num(r[k])%1?2:0)) : r[k]}));
+  const foot = wCols(D).map(([k], i) => i===0 ? 'Cəmi' : k===D.money ? fmt2(sum(rows,r=>r[k])) : k===D.qty || k==='eded' ? fmt(sum(rows,r=>num(r[k])||0)) : '');
+  h += table([{label:'№',f:(r,i)=>i+1}, ...fixed, phCol], rows, r => modal(D.t, wFields(D), r._r, v => Object.assign(r._r, v), () => S.waste[t] = S.waste[t].filter(x => x !== r._r)), ['',...foot,'']);
   $('#main').innerHTML = h;
 }
 function addWaste(){ const t = sub.waste, D = WS[t]; const lastR = [...S.waste[t]].sort((a,b)=>a.date.localeCompare(b.date)).pop() || {};
-  const keep = {}; ['sirket','masin','surucu','yer','menteqe','alici','qiymet','tarif','material','nov','mehsul'].forEach(k => { if (lastR[k] != null && lastR[k] !== '') keep[k] = lastR[k]; });
-  modal('Yeni qeyd — ' + D.t, D.fields, {...keep, date: todayISO().slice(0,7)===M ? todayISO() : `${M}-01`}, v => S.waste[t].push({id:uid(), ...v})); }
+  const keep = {}; ['sirket','masin','surucu','yer','menteqe','alici','qiymet','tarif','material','nov','mehsul'].forEach(k => { if (lastR[k] != null && lastR[k] !== '' && (MON() || !MONK.includes(k))) keep[k] = lastR[k]; });
+  modal('Yeni qeyd — ' + D.t, wFields(D), {...keep, date: todayISO().slice(0,7)===M ? todayISO() : `${M}-01`}, v => S.waste[t].push({id:uid(), ...v})); }
 function wasteParams(){ modal('Tariflər', [{k:'konteynerHecm',label:'1 konteyner həcmi (m³)',type:'num'},{k:'konteynerQiymet',label:'1 konteyner qiyməti (AZN)',type:'num'},{k:'vaxtiTarif',label:'Vaxtı bitmiş tarif (AZN/kg)',type:'num'},{k:'plastikTarif',label:'Plastik tarif (AZN/m³)',type:'num'},{k:'cirkabTarif',label:'Çirkab tarif (AZN/m³)',type:'num'}], P(), v => Object.assign(S.waste.params, v)); }
 function exportWaste(){ const sheets = Object.entries(WS).filter(([k]) => R().waste.includes(k)).map(([t, D]) => { const rows = wasteRows(t, M);
-  return {name:D.t.slice(0,31), widths:[5,...D.cols.map(([k])=>k==='date'?12:14)], rows:[[`${D.t} — ${monthName(M)}`], ['№', ...D.cols.map(c=>c[1])], ...rows.map((r,i) => [i+1, ...D.cols.map(([k,,n]) => k==='date'?dShow(r.date): n ? (num(r[k])==null?'':Math.round(num(r[k])*1000)/1000) : (r[k]??''))]), ['Cəmi', ...D.cols.map(([k]) => k===D.money?Math.round(sum(rows,r=>r[k])*100)/100 : k===D.qty||k==='eded'?sum(rows,r=>num(r[k])||0):'')]]}; });
-  const ws = wasteSum(M); sheets.unshift({name:'Xülasə', widths:[30,12,14,16], rows:[[`Tullantılar — ${monthName(M)}`],['Jurnal','Qeyd sayı','Miqdar','Məbləğ AZN'], ...Object.entries(WS).filter(([k]) => R().waste.includes(k)).map(([t,D]) => [D.t, ws[t].n, Math.round(ws[t].qty*100)/100, Math.round(ws[t].money*100)/100])]});
+  return {name:D.t.slice(0,31), widths:[5,...wCols(D).map(([k])=>k==='date'?12:14)], rows:[[`${D.t} — ${monthName(M)}`], ['№', ...wCols(D).map(c=>c[1])], ...rows.map((r,i) => [i+1, ...wCols(D).map(([k,,n]) => k==='date'?dShow(r.date): n ? (num(r[k])==null?'':Math.round(num(r[k])*1000)/1000) : (r[k]??''))]), ['Cəmi', ...wCols(D).map(([k]) => k===D.money?Math.round(sum(rows,r=>r[k])*100)/100 : k===D.qty||k==='eded'?sum(rows,r=>num(r[k])||0):'')]]}; });
+  const ws = wasteSum(M); sheets.unshift({name:'Xülasə', widths:[30,12,14,16], rows:[[`Tullantılar — ${monthName(M)}`],['Jurnal','Qeyd sayı','Miqdar',...(MON() ? ['Məbləğ AZN'] : [])], ...Object.entries(WS).filter(([k]) => R().waste.includes(k)).map(([t,D]) => [D.t, ws[t].n, Math.round(ws[t].qty*100)/100, ...(MON() ? [Math.round(ws[t].money*100)/100] : [])])]});
   xlsx(`Tullantilar_${M}.xlsx`, sheets); }
 
 /* ================= VACATION ================= */
@@ -711,25 +731,27 @@ function exportVac(){ const B = balances();
 /* ================= DASHBOARD ================= */
 function dashData(role, ym){
   const td = todayISO(), al = [], cards = [], v = ROLES[role].views;
-  const card = (k, val, s, color) => cards.push({k, v:val, s, color});
+  const card = (k, val, s, color, m) => cards.push({k, v:val, s, color, m});
   if (v.includes('water')) {
     const w = waterStats(ym), lastW = waterRows().pop();
-    card('Su sərfiyyatı', fmt(w.tot) + ' m³', `orta ${fmt(w.avg)} m³/gün · son qeyd ${lastW ? dShow(lastW.date) : '—'}`);
+    card('Su sərfiyyatı', fmt(w.tot) + ' m³', `orta ${fmt(w.avg)} m³/gün · son qeyd ${lastW ? dShow(lastW.date) : '—'}`, '', 1);
     if (w.anom.length) al.push(`<span class="tag bad">Su</span> ${w.anom.length} gün sərfiyyat normadan kənardır: ${w.anom.map(r=>`${+r.date.slice(8)} (${fmt(r.cons)} m³)`).join(', ')}`);
     if (inMonth(td, ym) && lastW && lastW.date < addDays(td, -1)) al.push(`<span class="tag warn">Su</span> Son göstərici ${dShow(lastW.date)} tarixindədir — gündəlik qeyd buraxılıb`);
   }
   if (v.includes('box')) {
     const b = boxStats(ym), lastB = S.boxes.rows.map(r=>r.date).sort().pop(), tT = BT.reduce((s,[k])=>s+(S.boxes.targets[k]||0),0);
-    card('Yuyulan boks', fmt(b.tot), `orta ${fmt(b.days ? b.tot / b.days : null)}/gün · hədəf ${fmt(tT)}`);
+    card('Yuyulan boks', fmt(b.tot), `orta ${fmt(b.days ? b.tot / b.days : null)}/gün · hədəf ${fmt(tT)}`, '', 1);
+    if (tT && b.days) { const pc = b.tot / b.days / tT * 100; card('Hədəfin yerinə yetirilməsi', fmt(pc) + '%', `gündə orta ${fmt(b.tot / b.days)} / hədəf ${fmt(tT)}`, pc >= 100 ? 'var(--ok)' : 'var(--warn)'); }
     if (inMonth(td, ym) && lastB && lastB < addDays(td, -1)) al.push(`<span class="tag warn">Boks</span> Son qeyd ${dShow(lastB)} tarixindədir`);
   }
   if (v.includes('waste')) {
     const ws = wasteSum(ym), my = ROLES[role].waste;
     const cost = my.filter(t => t !== 'satis' && t !== 'emal').reduce((s, t) => s + ws[t].money, 0);
-    card('Tullantı xərci', fmt2(cost) + ' ₼', my.filter(t => t !== 'satis' && t !== 'emal').map(t => `${WS[t].t.split(' ')[0]} ${ws[t].n}`).join(' · ') + ' reys');
-    if (my.includes('satis')) card('Tullantı satışı', fmt2(ws.satis.money) + ' ₼', fmt(ws.satis.qty) + ' kg', 'var(--ok)');
-    if (my.includes('emal')) card('Təkrar emal', fmt(ws.emal.qty) + ' kg', 'dəyəri ' + fmt2(ws.emal.money) + ' ₼');
-    if (my.includes('satis')) { const unpaid = wasteRows('satis', ym).filter(r => r.odenis !== 'Ödənilib'); if (unpaid.length) al.push(`<span class="tag warn">Satış</span> ${unpaid.length} satışın ödənişi alınmayıb — ${fmt2(sum(unpaid,r=>r.mebleg))} ₼`); }
+    if (MON()) card('Tullantı xərci', fmt2(cost) + ' ₼', my.filter(t => t !== 'satis' && t !== 'emal').map(t => `${WS[t].t.split(' ')[0]} ${ws[t].n}`).join(' · ') + ' reys', '', 1);
+    if (my.includes('satis')) { if (MON()) card('Tullantı satışı', fmt2(ws.satis.money) + ' ₼', fmt(ws.satis.qty) + ' kg', 'var(--ok)', 1); else card('Tullantı satışı', fmt(ws.satis.qty) + ' kg', ws.satis.n + ' satış', '', 1); }
+    if (REHBER() && my.includes('satis')) { const np = wasteRows('satis', ym).filter(r => num(r.qiymet) == null); if (np.length) al.push(`<span class="tag warn">Qiymət</span> ${np.length} satışın qiyməti yazılmayıb — məbləği siz əlavə edin`); }
+    if (my.includes('emal')) card('Təkrar emal', fmt(ws.emal.qty) + ' kg', MON() ? 'dəyəri ' + fmt2(ws.emal.money) + ' ₼' : ws.emal.n + ' qeyd', '', 1);
+    if (my.includes('satis')) { const unpaid = wasteRows('satis', ym).filter(r => r.odenis !== 'Ödənilib'); if (unpaid.length) al.push(`<span class="tag warn">Satış</span> ${unpaid.length} satışın ödənişi alınmayıb${MON() ? ` — ${fmt2(sum(unpaid,r=>r.mebleg))} ₼` : ''}`); }
     const noAkt = ['vaxti','plastik','cirkab'].filter(t => my.includes(t)).flatMap(t => wasteRows(t, ym).filter(r => r.aktVar === 'Yoxdur'));
     if (noAkt.length) al.push(`<span class="tag bad">Akt</span> ${noAkt.length} daşınmanın aktı yoxdur`);
     if (my.includes('emal')) { const tc = wasteRows('emal', ym).filter(r => r.yoxlama === 'Yoxlanmalıdır'); if (tc.length) al.push(`<span class="tag warn">Təkrar emal</span> ${tc.length} qeyd "Yoxlanmalıdır" statusundadır`); }
@@ -741,13 +763,13 @@ function dashData(role, ym){
     const neg = balances().filter(x => x.bal < 0); if (neg.length) al.push(`<span class="tag bad">Məzuniyyət</span> Mənfi qalıq: ${neg.map(x=>esc(x.name)).join(', ')}`);
   }
   if (v.includes('gi')) {
-    const g = giStats(ym); card('Görülən işlər', fmt(g.total) + ' saat', `${g.rows.length} qeyd · təcili ${g.pct('Təcili işlər')} · son qeyd ${g.last ? dShow(g.last) : '—'}`);
+    const g = giStats(ym); card('Görülən işlər', fmt(g.total) + ' saat', `${g.rows.length} qeyd · təcili ${g.pct('Təcili işlər')} · son qeyd ${g.last ? dShow(g.last) : '—'}`, '', 1);
   }
   if (v.includes('eq')) {
     const e = engStats(ym);
     card('Açıq nasazlıq', e.open.length, `təcili: ${e.urgent.length}`, e.urgent.length ? 'var(--bad)' : '');
     card('Planlı xidmət', e.overdue.length + ' gecikir', `bu həftə: ${e.week.length} · cəmi ${S.pm.rows.length} iş`, e.overdue.length ? 'var(--bad)' : '');
-    card('Jurnal qeydləri', e.rows.length, `son qeyd ${e.last ? dShow(e.last) : '—'}`);
+    card('Jurnal qeydləri', e.rows.length, `son qeyd ${e.last ? dShow(e.last) : '—'}`, '', 1);
     card('Dayanan avadanlıq', e.stopped.length, e.stopped.map(x => x.unit).join(', ') || 'hamısı işləyir', e.stopped.length ? 'var(--warn)' : '');
     if (e.urgent.length) al.push(`<span class="tag bad">Nasazlıq</span> ${e.urgent.length} təcili nasazlıq açıqdır: ${e.urgent.map(r => esc(r.unit || '') + ' — ' + esc(String(r.problem || '').slice(0, 40))).join('; ')}`);
     else if (e.open.length) al.push(`<span class="tag warn">Nasazlıq</span> ${e.open.length} nasazlıq bağlanmayıb`);
@@ -757,9 +779,11 @@ function dashData(role, ym){
   }
   if (v.includes('sale')) {
     const st = scrapStats(ym);
-    card('Qəbul (təhvil)', fmt(st.accKg) + ' kq', `${st.akts.length} akt · ${st.acc.length} sətir`);
-    card('Satılıb', fmt(st.saleKg) + ' kq', `${st.sales.length} satış`);
-    card('Satış məbləği', fmt2(st.saleSum) + ' ₼', monthName(ym), 'var(--ok)');
+    card('Qəbul (təhvil)', fmt(st.accKg) + ' kq', `${st.akts.length} akt · ${st.acc.length} sətir`, '', 1);
+    card('Satılıb', fmt(st.saleKg) + ' kq', `${st.sales.length} satış`, '', 1);
+    card('Satış məbləği', fmt2(st.saleSum) + ' ₼', monthName(ym), 'var(--ok)', 1);
+    card('Ödənişi alınmayan', st.unpaid.length + ' satış', fmt2(sum(st.unpaid, r => r.mebleg)) + ' ₼ · bütün dövr', st.unpaid.length ? 'var(--warn)' : '');
+    card('Anbar qalığı', fmt(Object.values(st.stock).reduce((a, x) => a + x.in - x.out, 0)) + ' kq', Object.keys(st.stock).length + ' material');
     if (st.unpaid.length) al.push(`<span class="tag warn">Ödəniş</span> ${st.unpaid.length} satışın ödənişi alınmayıb — ${fmt2(sum(st.unpaid, r => r.mebleg))} ₼`);
     if (st.noPhoto.length) al.push(`<span class="tag bad">Şəkil</span> ${st.noPhoto.length} satışda şəkil yoxdur (tərəzi / yük)`);
     if (st.noDoc.length) al.push(`<span class="tag warn">Qaimə</span> ${st.noDoc.length} satışda qaimə/akt nömrəsi yazılmayıb`);
@@ -767,7 +791,7 @@ function dashData(role, ym){
   }
   if (v.includes('rep')) {
     const st = repStats(ym);
-    card('Bu ay işlər', st.month.length, `${st.doneM.length} tamamlanıb · ${monthName(ym)}`);
+    card('Bu ay işlər', st.month.length, `${st.doneM.length} tamamlanıb · ${monthName(ym)}`, '', 1);
     card('Açıq işlər', st.open.length, 'davam edir / başlanmayıb / gözləmədə', st.open.length ? 'var(--warn)' : '');
     card('Gecikən', st.late.length, 'plan bitmə tarixi keçib', st.late.length ? 'var(--bad)' : '');
     card('Tamamlanma', st.month.length ? fmt(st.doneM.length / st.month.length * 100) + '%' : '—', 'bu ayın işləri');
@@ -794,29 +818,86 @@ function dashData(role, ym){
   return {cards, al};
 }
 function cardsHtml(cards){ return `<div class="cards">${cards.map(c => `<div class="card"><div class="k">${c.k}</div><div class="v" ${c.color ? `style="color:${c.color}"` : ''}>${c.v}</div><div class="s">${c.s}</div></div>`).join('')}</div>`; }
+/* müqayisəli göstəricilər: f(ay, son gün) — cari ay üçün keçən ayın eyni günləri ilə müqayisə olunur */
+function dashMetrics(role){
+  const v = ROLES[role].views, W = ROLES[role].waste, out = [], cut = (rows, ym, d, k = 'date') => rows.filter(r => inMonth(r[k], ym) && +r[k].slice(8, 10) <= d);
+  const add = (k, unit, rows, val, dir = 0, dk) => { const L = rows(); out.push({k, unit, dir, f:(ym, d) => { const x = cut(L, ym, d, dk); return x.length ? sum(x, val) : null; }}); };
+  const w = (t, k) => () => S.waste[t].map(r => ({...r, ...WS[t].calc(r)}));
+  if (v.includes('water')) add('Su sərfiyyatı', 'm³', waterRows, r => r.cons, -1);
+  if (v.includes('box')) add('Yuyulan boks', 'ədəd', () => S.boxes.rows, r => BT.reduce((a, [k]) => a + (num(r[k]) || 0), 0), 1);
+  if (W.includes('meiset')) add('Məişət tullantısı', 'konteyner', w('meiset'), r => r.say);
+  if (W.includes('vaxti')) add('Vaxtı bitmiş məhsul', 'kq', w('vaxti'), r => r.kg, -1);
+  if (W.includes('emal')) add('Təkrar emal', 'kq', w('emal'), r => r.kg, 1);
+  if (W.includes('plastik')) add('Plastik qablar', 'm³', w('plastik'), r => r.hecm);
+  if (W.includes('cirkab')) add('Çirkab sular', 'm³', w('cirkab'), r => r.hecm);
+  if (W.includes('satis')) add('Satılan tullantı', 'kq', w('satis'), r => r.kg, 1);
+  if (MON() && W.some(t => t !== 'satis' && t !== 'emal')) add('Tullantı xərci', '₼', () => W.filter(t => t !== 'satis' && t !== 'emal').flatMap(t => w(t)().map(r => ({date:r.date, m:r[WS[t].money]}))), r => r.m, -1);
+  if (MON() && W.includes('satis')) add('Tullantı satışından gəlir', '₼', w('satis'), r => r.mebleg, 1);
+  if (v.includes('eq')) { add('Jurnal qeydləri', 'qeyd', () => S.eq.rows, () => 1, 1); add('Yeni nasazlıq', 'ədəd', () => S.flt.rows, () => 1, -1); add('Bağlanan nasazlıq', 'ədəd', () => S.flt.rows.filter(r => r.status === 'Bağlandı' && r.closed), () => 1, 1, 'closed'); }
+  if (v.includes('gi')) add('Görülən işlər', 'saat', () => S.gi.rows, r => r.saat, 1);
+  if (v.includes('acc')) add('Qəbul (təhvil)', 'kq', () => S.scrap.acc, r => r.ceki);
+  if (v.includes('sale')) { add('Satılan material', 'kq', () => S.scrap.sales, r => r.ceki, 1); if (MON()) add('Satış məbləği', '₼', () => S.scrap.sales, r => (num(r.ceki) || 0) * (num(r.qiymet) || 0), 1); }
+  if (v.includes('rep')) { add('Yeni təmir işi', 'iş', () => S.rep.rows, () => 1); add('Tamamlanan iş', 'iş', () => S.rep.rows.filter(r => r.status === 'Tamamlanıb').map(r => ({date:r.end || r.date})), () => 1, 1); }
+  if (role === 'sebuhi') { const has = ym => ((S.shifts.months[ym] || {}).groups || []).some(g => isOpG(g) && g.emps.length);
+    out.push({k:'Natamam növbə', unit:'növbə', dir:-1, full:1, f:ym => has(ym) ? opGaps(ym).length : null});
+    out.push({k:'Qrafik üzrə iş saatı', unit:'saat', dir:0, full:1, f:ym => { if (!has(ym)) return null; let t = 0; S.shifts.months[ym].groups.filter(isOpG).forEach(g => g.emps.forEach(e => (e.codes || []).forEach(c => { if (c !== 'BG') t += +g.codes[c] || 0; }))); return t; }}); }
+  const td = todayISO(), cur = inMonth(td, M), day = cur ? +td.slice(8) : 31, ms = []; let m = M; for (let i = 0; i < 6; i++) { ms.unshift(m); m = addDays(m + '-01', -1).slice(0, 7); }
+  return out.map(x => { const now = x.f(M, x.full ? 31 : day), prev = x.f(ms[4], x.full ? 31 : day); return {...x, now, prev, ms, part: cur && !x.full ? day : 0, hist: ms.map(y => x.f(y, y === M && !x.full ? day : 31))}; });
+}
+function deltaHtml(x){
+  if (x.prev == null) return x.now == null ? 'qeyd yoxdur' : 'keçən ay qeyd yoxdur';
+  const a = x.now || 0, per = x.part ? `keçən ayın 1–${x.part}-i` : 'keçən ay', p = x.prev ? (a - x.prev) / x.prev * 100 : null;
+  if (a === x.prev || (p != null && Math.abs(p) < .5)) return `≈ ${per} ilə eyni: ${fmtA(x.prev)}`;
+  const c = x.dir ? ((a > x.prev) === (x.dir > 0) ? 'g' : 'r') : '';
+  return `<b class="${c}">${a > x.prev ? '▲' : '▼'} ${p == null ? fmtA(Math.abs(a - x.prev)) : fmt(Math.abs(p)) + '%'}</b> ${per}: ${fmtA(x.prev)}`;
+}
+const mShort = ym => MONTHS[+ym.slice(5) - 1].slice(0, 3);
+const kv = (x, n) => n == null ? '—' : fmt(n, x.unit === '₼' ? 2 : n % 1 ? 1 : 0) + ' ' + x.unit;
+const pnl = (t, body, hint) => `<div class="panel"><b>${t}</b>${hint ? ` <span class="hint">${hint}</span>` : ''}${body}</div>`;
+const nil = t => `<p class="muted">${t}</p>`;
+const cnt = (l, f, val = () => 1) => { const o = {}; l.forEach(r => [].concat(f(r)).forEach(k => { k = k || 'Yazılmayıb'; o[k] = (o[k] || 0) + (num(val(r)) || 0); })); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+const topN = (l, n = 8) => l.length <= n ? l : [...l.slice(0, n - 1), [`Digər (${l.length - n + 1})`, l.slice(n - 1).reduce((a, x) => a + x[1], 0)]];
+function dashPanels(role, v){
+  const ch = [], td = todayISO(), nm = monthName(M), day = r => +r.date.slice(8);
+  if (v.includes('water')) { const w = waterStats(M), bad = new Set(w.anom.map(r => r.id)); ch.push(pnl('Su — sutkalıq sərfiyyat, m³', w.rows.length ? bars(w.rows.map(r => r.cons), w.rows.map(day), {line:w.avg, lineLabel:'orta', unit:'m³', tips:w.rows.map(r => dShow(r.date)), color:(x, i) => bad.has(w.rows[i].id) ? '#c0362c' : '#1f5fa8'}) : nil('Bu ay su göstəricisi yazılmayıb'))); }
+  if (v.includes('box')) { const b = boxStats(M), T = S.boxes.targets, tT = BT.reduce((a, [k]) => a + (T[k] || 0), 0);
+    ch.push(pnl('Boks yuma — gündəlik cəmi', b.rows.length ? bars(b.rows.map(b.t), b.rows.map(day), {line:tT, lineLabel:'hədəf', unit:'ədəd', tips:b.rows.map(r => dShow(r.date))}) : nil('Bu ay boks qeydi yoxdur')));
+    const l = BT.filter(([k]) => T[k]).map(([k, n]) => { const p = b.per[k], a = p.days ? p.tot / p.days : 0, q = a / T[k] * 100; return [n, q, `${fmt(q)}% · ${fmt(a)} / ${fmt(T[k])}`]; }); if (l.length && b.rows.length) ch.push(pnl('Gündəlik hədəfin yerinə yetirilməsi', hbars(l, {max:100}), 'gündə orta / hədəf')); }
+  if (ROLES[role].waste.includes('emal')) { const l = topN(cnt(wasteRows('emal', M), r => r.material, r => r.kg)); ch.push(pnl('Təkrar emal — material üzrə, kq', l.length ? hbars(l.map(x => [x[0], x[1], fmt(x[1]) + ' kq'])) : nil('Bu ay qeyd yoxdur'))); }
+  if (ROLES[role].waste.includes('vaxti')) { const o = {}; wasteRows('vaxti', M).forEach(r => o[r.date] = (o[r.date] || 0) + (num(r.kg) || 0)); const k = Object.keys(o).sort(); ch.push(pnl('Vaxtı bitmiş məhsul — gün üzrə, kq', k.length ? bars(k.map(x => o[x]), k.map(x => +x.slice(8)), {unit:'kq', tips:k.map(dShow)}) : nil('Bu ay qeyd yoxdur'))); }
+  if (ROLES[role].waste.includes('satis')) { const l = topN(cnt(wasteRows('satis', M), r => r.material, r => r.kg)); ch.push(pnl('Satılan tullantı — material üzrə, kq', l.length ? hbars(l.map(x => [x[0], x[1], fmt(x[1]) + ' kq'])) : nil('Bu ay satış yoxdur'))); }
+  if (v.includes('eq')) { const e = engStats(M), o = e.open.slice().sort((a, b) => (a.prio === 'Təcili' ? 0 : 1) - (b.prio === 'Təcili' ? 0 : 1) || (a.date || '').localeCompare(b.date || ''));
+    ch.push(pnl(`Açıq nasazlıqlar (${o.length})`, o.length ? `<ul class="alerts">${o.slice(0, 8).map(r => `<li><span class="tag ${r.prio === 'Təcili' ? 'bad' : 'warn'}">${esc(r.prio || 'Normal')}</span> <b>${esc(r.unit || '')}</b> — ${esc(String(r.problem || '').slice(0, 70))} <span class="muted">${dShow(r.date)}</span></li>`).join('')}</ul>` : nil('Açıq nasazlıq yoxdur')));
+    const p = [...e.overdue.map(r => [r, 'bad']), ...e.week.map(r => [r, 'warn'])]; ch.push(pnl('Texniki xidmət — gecikən və bu həftə', p.length ? `<ul class="alerts">${p.slice(0, 8).map(([r, c]) => `<li><span class="tag ${c}">${c === 'bad' ? 'Gecikir' : 'Bu həftə'}</span> <b>${esc(r.unit)}</b> — ${esc(r.work)} <span class="muted">${pmNext(r) ? dShow(pmNext(r)) : ''}</span></li>`).join('')}</ul>` : nil(S.pm.rows.length ? 'Gecikən iş yoxdur' : 'Planlı texniki xidmət işləri hələ yazılmayıb')));
+    const f = topN(cnt(e.flts, r => r.unit)); ch.push(pnl('Nasazlıqlar — avadanlıq üzrə', f.length ? hbars(f) : nil('Bu ay nasazlıq qeydə alınmayıb'), nm)); }
+  if (v.includes('gi')) { const g = giStats(M); ch.push(pnl('Görülən işlər — kateqoriya üzrə, saat', g.rows.length ? hbars(GI_CAT.map(k => [k, g.by[k], fmt(g.by[k], 1) + ' saat'])) : nil('Bu ay iş qeydə alınmayıb'))); }
+  if (v.includes('sale')) { const st = scrapStats(M), q = Object.entries(st.stock).map(([m, x]) => [m, x.in - x.out]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), l = topN(cnt(st.sales, r => r.material, r => r.ceki));
+    ch.push(pnl('Anbar qalığı, kq', q.length ? hbars(q.map(x => [x[0], x[1], fmt(x[1]) + ' kq', x[1] < 0])) : nil('Qalıq yoxdur')));
+    ch.push(pnl('Satış — material üzrə, kq', l.length ? hbars(l.map(x => [x[0], x[1], fmt(x[1]) + ' kq'])) : nil('Bu ay satış yoxdur'), nm));
+    ch.push(pnl(`Ödənişi alınmayan satışlar (${st.unpaid.length})`, st.unpaid.length ? `<ul class="alerts">${st.unpaid.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8).map(r => `<li>${dShow(r.date)} · <b>${esc(r.alici || 'alıcı yazılmayıb')}</b> · ${esc(r.material || '')} · ${fmt2(r.mebleg)} ₼</li>`).join('')}</ul>` : nil('Hamısı ödənilib'))); }
+  if (v.includes('rep')) { const st = repStats(M), a = topN(cnt(st.month, r => r.yer)), w = topN(cnt(st.month, repWorkers).filter(x => x[0] !== 'Yazılmayıb')), z = RSTAT.map(k => [k, S.rep.rows.filter(r => r.status === k && (inMonth(r.date, M) || repIsOpen(r))).length]).filter(x => x[1]);
+    ch.push(pnl('İşlərin vəziyyəti', z.length ? hbars(z) : nil('İş yoxdur'), 'bu ayın işləri və bütün açıq işlər'));
+    if (st.late.length) ch.push(pnl(`Gecikən işlər (${st.late.length})`, `<ul class="alerts">${st.late.slice().sort((x, y) => x.plan.localeCompare(y.plan)).slice(0, 8).map(r => `<li><span class="tag bad">${dShow(r.plan)}</span> <b>${esc(r.yer || '')}</b> — ${esc(String(r.is || '').slice(0, 60))}</li>`).join('')}</ul>`));
+    ch.push(pnl('Sahə üzrə iş sayı', a.length ? hbars(a) : nil('Bu ay iş qeydə alınmayıb'), nm)); ch.push(pnl('İcraçı üzrə iş sayı', w.length ? hbars(w) : nil('İcraçı yazılmayıb'), nm)); }
+  if (role === 'sebuhi') { const G = ((S.shifts.months[M] || {}).groups || []).filter(g => isOpG(g) && g.emps.length), n = daysIn(M);
+    for (const g of G) { const C = Array.from({length:n}, (_, i) => opCov(g, i));
+      ch.push(pnl('Növbələrdə nəfər sayı', `<div class="tw" style="margin-top:10px"><table class="cov"><tr><th></th>${C.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr>${['S1', 'S2', 'S3'].map(k => `<tr><td>${k}</td>${C.map(c => `<td class="${c[k] < 2 ? 'x' : ''}">${c[k]}</td>`).join('')}</tr>`).join('')}</table></div>`, nm + ' · qırmızı: 2 nəfərdən az'));
+      const L = g.emps.map(e => { const st = empStats(g, e); return [e.name.split(' ').slice(0, 2).join(' '), st.hours, `${fmt(st.hours)} saat${st.vac ? ` · M ${st.vac} gün` : ''}`]; }).sort((a, b) => b[1] - a[1]); ch.push(pnl('Operatorların saat balansı', hbars(L), nm)); } }
+  return ch;
+}
 function rDash(){
   const td = todayISO(), ds = inMonth(td, M) ? td : `${M}-01`, role = ROLE(), v = R().views;
-  const duty = onDuty(ds), {cards, al} = dashData(role, M);
-  const cur = v.includes('vac') ? S.vacation.records.filter(r => r.start <= td && vacEnd(r) >= td) : [];
-  let h = `<h2>${esc(R().name)} — ümumi panel</h2><p class="sub">${monthName(M)} · bu gün ${dShow(td)}, ${WDL[new Date().getDay()]}</p>` + cardsHtml(cards);
-  h += `<div class="two"><div class="panel"><b>Diqqət tələb edənlər</b><ul class="alerts">${al.length ? al.map(x => `<li>${x}</li>`).join('') : '<li class="muted">Hər şey qaydasındadır</li>'}</ul></div>`;
-  h += `<div class="panel"><b>${dShow(ds)} — növbədə olanlar</b>${duty.length ? duty.map(x => `<div style="margin-top:8px"><span class="muted">${esc(x.g.name)}:</span> ${x.list.length ? x.list.map(p => `${esc(p.name.split(' ').slice(0,2).join(' '))} ${codeHtml(p.code)}`).join(', ') : '<span class="muted">—</span>'}</div>`).join('') : '<div class="muted" style="margin-top:8px">Növbə qrafiki yoxdur</div>'}
-    ${cur.length ? `<div style="margin-top:10px"><span class="muted">Məzuniyyətdə:</span> ${cur.map(r => `${esc(r.name.split(' ').slice(0,2).join(' '))} <span class="muted">(${dShow(addDays(vacEnd(r),1))} çıxır)</span>`).join(', ')}</div>` : ''}</div></div>`;
-  const ch = [];
-  if (v.includes('water')) { const w = waterStats(M); ch.push(`<div class="panel"><b>Su — sutkalıq sərfiyyat (m³)</b>${bars(w.rows.map(r=>r.cons), w.rows.map(r=>+r.date.slice(8)), {line:w.avg, lineLabel:'orta'})}</div>`); }
-  if (v.includes('box')) { const b = boxStats(M), tT = BT.reduce((s,[k])=>s+(S.boxes.targets[k]||0),0); ch.push(`<div class="panel"><b>Boks yuma — gündəlik cəmi</b>${bars(b.rows.map(b.t), b.rows.map(r=>+r.date.slice(8)), {line:tT, lineLabel:'hədəf'})}</div>`); }
-  if (v.includes('gi')) { const g = giStats(M); ch.push(`<div class="panel"><b>Görülən işlər — kateqoriya üzrə (saat)</b>${g.rows.length ? bars(GI_CAT.map(k => g.by[k]), GI_CAT.map(k => k.split(' ')[0])) : '<p class="muted">Bu ay iş qeydə alınmayıb</p>'}</div>`); }
-  if (v.includes('eq')) { const e = engStats(M), per = {}; e.flts.forEach(r => per[r.unit || '—'] = (per[r.unit || '—'] || 0) + 1); const ks = Object.keys(per);
-    ch.push(`<div class="panel"><b>Bu ay nasazlıqlar — avadanlıq üzrə</b>${ks.length ? bars(ks.map(k => per[k]), ks) : '<p class="muted">Bu ay nasazlıq qeydə alınmayıb</p>'}</div>`); }
-  if (v.includes('sale')) { const st = scrapStats(M), d = {}; st.sales.forEach(r => d[r.date] = (d[r.date] || 0) + (num(r.ceki) || 0)); const ks = Object.keys(d).sort();
-    ch.push(`<div class="panel"><b>Satış — gündəlik çəki (kq)</b>${ks.length ? bars(ks.map(k => d[k]), ks.map(k => +k.slice(8))) : '<p class="muted">Bu ay satış yoxdur</p>'}</div>`);
-    const stock = Object.entries(st.stock).map(([m, x]) => [m, x.in - x.out]).filter(x => x[1]);
-    ch.push(`<div class="panel"><b>Anbar qalığı (kq)</b>${stock.length ? bars(stock.map(x => x[1]), stock.map(x => x[0].split(' ')[0])) : '<p class="muted">Qalıq yoxdur</p>'}</div>`); }
-  if (v.includes('rep')) { const st = repStats(M), a = {}, w = {}; st.month.forEach(r => { a[r.yer || '—'] = (a[r.yer || '—'] || 0) + 1; repWorkers(r).forEach(x => w[x] = (w[x] || 0) + 1); });
-    const ka = Object.keys(a).sort((x, y) => a[y] - a[x]).slice(0, 8), kw = Object.keys(w).sort((x, y) => w[y] - w[x]).slice(0, 8);
-    ch.push(`<div class="panel"><b>Bu ay — sahə üzrə işlər</b>${ka.length ? bars(ka.map(k => a[k]), ka.map(k => k.split(/[ ,/]/)[0])) : '<p class="muted">Bu ay iş qeydə alınmayıb</p>'}</div>`);
-    ch.push(`<div class="panel"><b>Bu ay — icraçı üzrə iş sayı</b>${kw.length ? bars(kw.map(k => w[k]), kw) : '<p class="muted">—</p>'}</div>`); }
-  if (ch.length) h += `<div class="two">${ch.join('')}</div>`;
+  const duty = onDuty(ds).filter(x => x.g.emps.length), {cards, al} = dashData(role, M), K = dashMetrics(role), i0 = Math.min(sub.dm && sub.dmr === role ? sub.dm : 0, K.length - 1), X = K[i0];
+  const nD = duty.reduce((a, x) => a + x.list.length, 0), st = cards.filter(c => !c.m); if (role !== 'sebuhi' && duty.length) st.unshift({k:'Növbədə · ' + dShow(ds).slice(0, 5), v:nD + ' nəfər', s:duty.map(x => `${esc(x.g.name)}: ${x.list.length}`).join(' · ')});
+  let h = `<h2>${esc(R().name)} — dashboard</h2><p class="sub">${monthName(M)} · bu gün ${dShow(td)}, ${WDL[new Date().getDay()]}</p>` + (st.length ? cardsHtml(st) : '');
+  h += `<div class="${v.includes('shift') ? 'two' : ''}"><div class="panel"><b>${inMonth(td, M) ? 'Bu gün nə edilməlidir' : 'Diqqət tələb edənlər'}</b><ul class="alerts">${al.length ? al.map(x => `<li>${x}</li>`).join('') : '<li class="muted">Hər şey qaydasındadır</li>'}</ul></div>`;
+  if (v.includes('shift')) h += `<div class="panel"><b>${dShow(ds)} — növbədə olanlar</b>${duty.length ? duty.map(x => `<div style="margin-top:8px"><span class="muted">${esc(x.g.name)}:</span> ${x.list.length ? x.list.map(p => `${esc(p.name.split(' ').slice(0,2).join(' '))} ${codeHtml(p.code)}`).join(', ') : '<span class="muted">—</span>'}</div>`).join('') : '<div class="muted" style="margin-top:8px">Növbə qrafiki yoxdur</div>'}</div>`;
+  h += '</div>';
+  if (K.length) {
+    h += `<div class="cards">${K.map((x, i) => { const mx = Math.max(...x.hist.map(y => y || 0)) || 1; return `<button class="card kpi ${i === i0 ? 'on' : ''}" onclick="sub.dm=${i};sub.dmr='${role}';render()"><div class="k">${x.k}</div><div class="v">${kv(x, x.now)}</div><div class="dl">${deltaHtml(x)}</div><div class="spk" aria-hidden="true">${x.hist.map((y, j) => `<i class="${j === 5 ? 'c' : ''}" style="height:${(y || 0) / mx * 100}%"></i>`).join('')}</div></button>`; }).join('')}</div>`;
+    h += pnl(`${X.k} — son 6 ay, ${X.unit}`, X.hist.some(y => y != null) ? bars(X.hist, X.ms.map(mShort), {values:1, unit:X.unit, tips:X.ms.map(y => monthName(y) + (y === M && X.part ? ` (1–${X.part})` : '')), dim:i => i < 5}) : nil('Son 6 ayda qeyd yoxdur'), 'göstəricini dəyişmək üçün yuxarıdakı karta basın' + (X.part ? ` · cari ay ${X.part}-i daxil olmaqla` : ''));
+  }
+  const ch = dashPanels(role, v); if (ch.length) h += `<div class="two">${ch.join('')}</div>`;
   if (!RO()) {
     const q = [];
     if (v.includes('water')) q.push(`<button class="btn sm" onclick="addWater()">Su göstəricisi</button>`);
@@ -832,20 +913,33 @@ function rDash(){
   $('#main').innerHTML = h;
 }
 /* --- rəhbər: üç şöbə bir səhifədə --- */
+/* kim vaxtında yazır — yalnız rəhbər görür */
+function discHtml(){
+  const keep = S, td = todayISO(), me = CFG.device || 'Fərid', ds = inMonth(td, M) ? +td.slice(8) : daysIn(M);
+  const rows = DEPS.map(d => { S = DBS[d] || seedState(d); const v = ROLES[d].views, D = [], add = l => (l || []).forEach(r => r.date && D.push(r.date));
+    if (v.includes('water')) add(S.water.rows); if (v.includes('box')) add(S.boxes.rows); ROLES[d].waste.forEach(t => add(S.waste[t])); if (v.includes('gi')) add(S.gi.rows); if (v.includes('eq')) { add(S.eq.rows); add(S.flt.rows); } if (v.includes('acc')) { add(S.scrap.acc); add(S.scrap.sales); } if (v.includes('rep')) add(S.rep.rows);
+    const own = (S._log || []).filter(e => e.by !== me && !/rəhbər|^fərid/i.test(e.by || '')), last = own.length ? own[own.length - 1].t : 0, gap = last ? Math.round((dObj(td) - dObj(dISO(new Date(last)))) / 864e5) : null, wk = new Set(own.filter(e => e.t > Date.now() - 7 * 864e5).map(e => dISO(new Date(e.t)))).size;
+    return {d, j: d !== 'sebuhi', max: D.filter(x => x <= td).sort().pop(), days: new Set(D.filter(x => inMonth(x, M) && x <= td)).size, last, gap, wk}; });
+  S = keep;
+  const st = r => r.gap == null ? ['mute', 'özü hələ yazmayıb'] : r.gap <= 1 ? ['ok', '✓ vaxtında yazır'] : r.gap <= 3 ? ['warn', `${r.gap} gündür yazmır`] : ['bad', `⚠ ${r.gap} gündür yazmır`];
+  return `<div class="panel"><b>🔒 Kim qeydlərini vaxtında yazır</b> <span class="hint">yalnız siz görürsünüz · sizin yazdıqlarınız sayılmır</span><div class="tw" style="margin-top:8px"><table><thead><tr><th>Şöbə</th><th>Vəziyyət</th><th>Özü son dəfə yazıb</th><th class="n">Son 7 gündə aktiv gün</th><th class="n">${monthName(M)}: qeyd olan gün</th><th>Ən son qeydin tarixi</th></tr></thead><tbody>
+    ${rows.map(r => { const s = st(r); return `<tr><td><b>${ROLES[r.d].who}</b> <span class="muted">${ROLES[r.d].name}</span></td><td><span class="tag ${s[0]}">${s[1]}</span></td><td>${r.last ? new Date(r.last).toLocaleString('az-AZ') : '—'}</td><td class="n">${r.wk} / 7</td><td class="n">${r.j ? `${r.days} / ${ds}` : '—'}</td><td>${r.j && r.max ? dShow(r.max) : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
 function rAll(){
   const keep = S, td = todayISO();
   let h = `<h2>Ümumi baxış — ${DEPS.length} şöbə</h2><p class="sub">${monthName(M)} · bu gün ${dShow(td)}, ${WDL[new Date().getDay()]} · məlumatlar buluddan hər 30 saniyədən bir yenilənir</p>`;
   if (!CFG.key) h += `<div class="panel"><b>Buluda qoşulmayıb.</b> <span class="muted">Ayarlar bölməsində rəhbər açarını yazıb "Qoşul" basın.</span> <button class="btn sm" onclick="go('set')">Ayarlar</button></div>`;
+  if (CFG.key) h += discHtml();
   const all = [];
   for (const d of DEPS) {
     S = DBS[d] || seedState(d);
-    const x = DSYNC[d] || {}, {cards, al} = dashData(d, M);
+    const x = DSYNC[d] || {}, {cards, al} = dashData(d, M), K = dashMetrics(d);
     const L = (S._log || []), today = L.filter(e => dISO(new Date(e.t)) === td).length, last = L[L.length - 1];
     al.forEach(a => all.push(`<b>${ROLES[d].name}:</b> ${a}`));
     h += `<div class="depcard"><div class="row" style="justify-content:space-between;align-items:baseline"><div><h3>${ROLES[d].name} <span class="muted" style="font-weight:400;font-size:14px">· ${ROLES[d].who}</span> <span id="pt_${d}" style="font-weight:400">${presTag(d)}</span></h3>
       <span class="muted">${x.err ? `<span class="tag bad">${esc(x.err)}</span>` : S._at ? `Son dəyişiklik: <b>${esc(S._by || '—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')} · bu gün ${today} dəyişiklik` : 'Hələ buluda məlumat yazılmayıb'}</span></div>
       <button class="btn sm" onclick="goDep('${d}')">Ətraflı bax →</button></div>
-      <div class="minicards">${cards.map(c => `<div><div class="k">${c.k}</div><div class="v" ${c.color ? `style="color:${c.color}"` : ''}>${c.v}</div></div>`).join('')}</div>
+      <div class="minicards">${cards.filter(c => !c.m).map(c => `<div><div class="k">${c.k}</div><div class="v" ${c.color ? `style="color:${c.color}"` : ''}>${c.v}</div></div>`).join('')}${K.map(x => `<div><div class="k">${x.k}</div><div class="v">${kv(x, x.now)}</div><div class="dl">${deltaHtml(x)}</div></div>`).join('')}</div>
       ${al.length ? `<ul class="alerts" style="margin:4px 0 0">${al.map(a => `<li>${a}</li>`).join('')}</ul>` : '<span class="muted">Diqqət tələb edən məsələ yoxdur</span>'}
       ${last ? `<div class="muted" style="margin-top:6px;font-size:12px">Son əməliyyat: ${new Date(last.t).toLocaleString('az-AZ')} · ${esc(last.by)} · ${esc(last.sec)} · ${esc(last.act)} ${esc(last.d || '')}</div>` : ''}</div>`;
   }
