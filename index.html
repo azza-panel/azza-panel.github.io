@@ -921,9 +921,10 @@ function discHtml(){
     const own = (S._log || []).filter(e => e.by !== me && !/rəhbər|^fərid/i.test(e.by || '')), last = own.length ? own[own.length - 1].t : 0, gap = last ? Math.round((dObj(td) - dObj(dISO(new Date(last)))) / 864e5) : null, wk = new Set(own.filter(e => e.t > Date.now() - 7 * 864e5).map(e => dISO(new Date(e.t)))).size;
     return {d, j: d !== 'sebuhi', max: D.filter(x => x <= td).sort().pop(), days: new Set(D.filter(x => inMonth(x, M) && x <= td)).size, last, gap, wk}; });
   S = keep;
-  const st = r => r.gap == null ? ['mute', 'özü hələ yazmayıb'] : r.gap <= 1 ? ['ok', '✓ vaxtında yazır'] : r.gap <= 3 ? ['warn', `${r.gap} gündür yazmır`] : ['bad', `⚠ ${r.gap} gündür yazmır`];
+  const DAILY = ['asif', 'perviz', 'yaver'];
+  const st = r => r.gap == null ? ['mute', 'özü hələ yazmayıb'] : DAILY.includes(r.d) && !r.days ? ['bad', '⚠ bu ay jurnal boşdur'] : DAILY.includes(r.d) && r.days < ds * .6 ? ['warn', 'jurnalda boş günlər çoxdur'] : r.gap <= 1 ? ['ok', '✓ vaxtında yazır'] : r.gap <= 3 ? ['warn', `${r.gap} gündür yazmır`] : ['bad', `⚠ ${r.gap} gündür yazmır`];
   return `<div class="panel"><b>🔒 Kim qeydlərini vaxtında yazır</b> <span class="hint">yalnız siz görürsünüz · sizin yazdıqlarınız sayılmır</span><div class="tw" style="margin-top:8px"><table><thead><tr><th>Şöbə</th><th>Vəziyyət</th><th>Özü son dəfə yazıb</th><th class="n">Son 7 gündə aktiv gün</th><th class="n">${monthName(M)}: qeyd olan gün</th><th>Ən son qeydin tarixi</th></tr></thead><tbody>
-    ${rows.map(r => { const s = st(r); return `<tr><td><b>${ROLES[r.d].who}</b> <span class="muted">${ROLES[r.d].name}</span></td><td><span class="tag ${s[0]}">${s[1]}</span></td><td>${r.last ? new Date(r.last).toLocaleString('az-AZ') : '—'}</td><td class="n">${r.wk} / 7</td><td class="n">${r.j ? `${r.days} / ${ds}` : '—'}</td><td>${r.j && r.max ? dShow(r.max) : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+    ${rows.map(r => { const s = st(r); return `<tr><td><b>${ROLES[r.d].who}</b> <span class="muted">${ROLES[r.d].name}</span></td><td><span class="tag ${s[0]}" style="white-space:nowrap">${s[1]}</span></td><td>${r.last ? new Date(r.last).toLocaleString('az-AZ') : '—'}</td><td class="n">${r.wk} / 7</td><td class="n">${r.j ? `${r.days} / ${ds}` : '—'}</td><td>${r.j && r.max ? dShow(r.max) : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>`;
 }
 function rAll(){
   const keep = S, td = todayISO();
