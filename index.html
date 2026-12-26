@@ -152,7 +152,7 @@ input[type=search]{min-width:220px}
 <button class="fab" id="fab" onclick="quickSheet()" title="Tez əlavə et">+</button>
 <script>
 'use strict';
-const SEED = {"shifts": {"month": "2026-11", "groups": [{"id": "operator", "name": "Operator və Elektrik", "emps": [], "codes": {"S1": 8, "S2": 8, "S3": 8, "BG": 8}}, {"id": "nezaretci", "name": "Nəzarətçilər", "emps": [], "codes": {"S": 12, "A": 12, "S1": 10, "S2": 9, "S3": 8, "BG": 12, "S4": 24}}, {"id": "paltar", "name": "Paltar dəyişmə otaqları", "emps": [], "codes": {"1S": 8, "1A": 8, "2S": 8, "2A": 8, "BG": 8}}, {"id": "seabreeze", "name": "Sea Breeze", "emps": [], "codes": {"S": 12, "A": 12, "S4": 24, "BG": 12}}, {"id": "mexanik", "name": "Mexaniklər", "emps": [], "codes": {"S": 12, "A": 12, "G": 8}}]}, "holidays": [{"date": "2026-11-08", "name": "Zəfər Günü"}, {"date": "2026-11-09", "name": "Dövlət Bayrağı Günü"}, {"date": "2026-11-10", "name": "Keçirilmiş istirahət günü"}], "water": {"meter": "", "startReading": 0, "startDate": "2026-10-01", "rows": []}, "boxes": {"rows": [], "targets": {"goy": 20000.0, "yasil": 5000.0, "qapaq": 4000.0, "termo": 1500.0}}, "waste": {"meiset": {"headers": ["№", "Tarix", "Tullantı növü", "Faktiki miqdar (m³)", "Check-list konteyner sayı", "", "Fərq", "Hesabi həcm (m³)", "Konteyner xərci (AZN)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Yükləmə vaxtı", "Boşaltma yeri", "Qəbz/Akt №", "Kamera yoxlaması"], "rows": []}, "vaxti": {"headers": ["№", "Tarix", "Məhsulun adı", "Miqdar (kg)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Yükləmə vaxtı", "Utilizasiya / məhvetmə məntəqəsi", "Akt mövcuddur?", "Status", "Qiymət (AZN/kg)", "Məbləğ (AZN)"], "rows": []}, "emal": {"headers": ["№", "Tarix", "Material növü", "Miqdar (kg)", "Qiymət (AZN/kg)", "Məbləğ (AZN)", "06 Satılıb", "Nəqliyyat vasitəsi", "Sürücü", "Qaimə / Akt №", "Ödəniş statusu", "Yoxlama statusu", "Qeyd"], "rows": []}, "plastik": {"headers": ["№", "Tarix", "Qab növü / ölçüsü", "Say (ədəd)", "Həcm (m³)", "Tarif (AZN/m³)", "Məbləğ (AZN)", "06 Satılıb", "Nəqliyyat vasitəsi", "Akt №", "Akt mövcuddur?", "Status", "Qeyd"], "rows": []}, "cirkab": {"headers": ["№", "Tarix", "Həcm (m³)", "Tarif (AZN/m³)", "Məbləğ (AZN)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Daşınma vaxtı", "Təhvil / boşaltma yeri", "Akt №", "Akt mövcuddur?", "Qeyd"], "rows": []}, "satis": {"headers": ["№", "Tarix", "Mənbə", "Material növü", "Satılan miqdar (kg)", "Vahid qiymət (AZN/kg)", "Satış məbləği (AZN)", "Alıcı", "Qaimə / Akt №", "Ödəniş statusu", "Qeyd"], "rows": []}, "params": {"konteynerHecm": 1.1, "konteynerQiymet": 6.5, "vaxtiTarif": 0.13}}, "vacation": {"openingDate": "2026-10-31", "employees": [], "records": [], "bgWork": []}};
+const SEED = {"shifts": {"month": "2026-11", "groups": [{"id": "operator", "name": "Operator və Elektrik", "emps": [], "codes": {"S": 9, "S1": 8, "S2": 8, "S3": 8, "BG": 8}}, {"id": "nezaretci", "name": "Nəzarətçilər", "emps": [], "codes": {"S": 12, "A": 12, "S1": 10, "S2": 9, "S3": 8, "BG": 12, "S4": 24}}, {"id": "paltar", "name": "Paltar dəyişmə otaqları", "emps": [], "codes": {"1S": 8, "1A": 8, "2S": 8, "2A": 8, "BG": 8}}, {"id": "seabreeze", "name": "Sea Breeze", "emps": [], "codes": {"S": 12, "A": 12, "S4": 24, "BG": 12}}, {"id": "mexanik", "name": "Mexaniklər", "emps": [], "codes": {"S": 12, "A": 12, "G": 8}}]}, "holidays": [{"date": "2026-11-08", "name": "Zəfər Günü"}, {"date": "2026-11-09", "name": "Dövlət Bayrağı Günü"}, {"date": "2026-11-10", "name": "Keçirilmiş istirahət günü"}], "water": {"meter": "", "startReading": 0, "startDate": "2026-10-01", "rows": []}, "boxes": {"rows": [], "targets": {"goy": 20000.0, "yasil": 5000.0, "qapaq": 4000.0, "termo": 1500.0}}, "waste": {"meiset": {"headers": ["№", "Tarix", "Tullantı növü", "Faktiki miqdar (m³)", "Check-list konteyner sayı", "", "Fərq", "Hesabi həcm (m³)", "Konteyner xərci (AZN)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Yükləmə vaxtı", "Boşaltma yeri", "Qəbz/Akt №", "Kamera yoxlaması"], "rows": []}, "vaxti": {"headers": ["№", "Tarix", "Məhsulun adı", "Miqdar (kg)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Yükləmə vaxtı", "Utilizasiya / məhvetmə məntəqəsi", "Akt mövcuddur?", "Status", "Qiymət (AZN/kg)", "Məbləğ (AZN)"], "rows": []}, "emal": {"headers": ["№", "Tarix", "Material növü", "Miqdar (kg)", "Qiymət (AZN/kg)", "Məbləğ (AZN)", "06 Satılıb", "Nəqliyyat vasitəsi", "Sürücü", "Qaimə / Akt №", "Ödəniş statusu", "Yoxlama statusu", "Qeyd"], "rows": []}, "plastik": {"headers": ["№", "Tarix", "Qab növü / ölçüsü", "Say (ədəd)", "Həcm (m³)", "Tarif (AZN/m³)", "Məbləğ (AZN)", "06 Satılıb", "Nəqliyyat vasitəsi", "Akt №", "Akt mövcuddur?", "Status", "Qeyd"], "rows": []}, "cirkab": {"headers": ["№", "Tarix", "Həcm (m³)", "Tarif (AZN/m³)", "Məbləğ (AZN)", "Daşıyıcı şirkət", "Nəqliyyat vasitəsi", "Sürücü", "Daşınma vaxtı", "Təhvil / boşaltma yeri", "Akt №", "Akt mövcuddur?", "Qeyd"], "rows": []}, "satis": {"headers": ["№", "Tarix", "Mənbə", "Material növü", "Satılan miqdar (kg)", "Vahid qiymət (AZN/kg)", "Satış məbləği (AZN)", "Alıcı", "Qaimə / Akt №", "Ödəniş statusu", "Qeyd"], "rows": []}, "params": {"konteynerHecm": 1.1, "konteynerQiymet": 6.5, "vaxtiTarif": 0.13}}, "vacation": {"openingDate": "2026-10-31", "employees": [], "records": [], "bgWork": []}};
 const KEY = 'azza_panel_v1';
 const MONTHS = ['Yanvar','Fevral','Mart','Aprel','May','İyun','İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
 const WD = ['Baz','B.e.','Ç.a.','Çər','C.a.','Cüm','Şən'];
@@ -228,13 +228,14 @@ function ensure(st){ st = st || S; if (!st) return st;
   return st; }
 /* ---- Hazır qrafik faylının idxalı (məlumat kodda saxlanılmır — fayl paneldə seçilir) ---- */
 function applyPreset(st, PRESETS){
-  const ms = st.shifts.months; let added = 0, replaced = 0, skipped = 0;
+  const ms = st.shifts.months; let added = 0, replaced = 0, skipped = 0, other = 0;
   st._del = st._del || {}; st._presets = st._presets || {};
   const now = Date.now(), base = n => String(n || '').toLowerCase();
   const kind = n => /operator/.test(base(n)) ? 'operator' : /nəzarət/.test(base(n)) ? 'nezaretci' : /paltar/.test(base(n)) ? 'paltar' : /sea/.test(base(n)) ? 'seabreeze' : '';
   for (const [ym, P] of Object.entries(PRESETS)) {
     const md = ms[ym] || (ms[ym] = {groups: []}); md.groups = md.groups || [];
     for (const g of P.groups) {
+      if (g.base && !R().groups.includes(g.base)) { other++; continue; }
       const key = ym + ':' + g.id;
       if (md.groups.some(x => x.id === g.id)) { skipped++; continue; }
       if (st._del[g.id]) delete st._del[g.id];
@@ -249,7 +250,7 @@ function applyPreset(st, PRESETS){
     st.holidays = st.holidays || [];
     for (const h of P.holidays || []) if (!st.holidays.some(x => x.date === h.date)) st.holidays.push({...h});
   }
-  return {added, replaced, skipped};
+  return {added, replaced, skipped, other};
 }
 function importPreset(){
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -259,7 +260,7 @@ function importPreset(){
       const yms = Object.keys(d.months).map(monthName).join(', ');
       if (!(await ask(`${yms} üçün hazır növbə qrafikləri əlavə olunsun? Bu ay üçün eyni bölmənin əvvəlki qrafiki varsa, yenisi ilə əvəz olunacaq.`, 'Əlavə et', false))) return;
       const r = applyPreset(S, d.months); M = Object.keys(d.months)[0]; $('#month').value = M; save(); render();
-      note(`Əlavə edildi: ${r.added} qrup${r.replaced ? `, əvəz olundu: ${r.replaced}` : ''}${r.skipped ? `, artıq var idi: ${r.skipped}` : ''}.`);
+      note(`Əlavə edildi: ${r.added} qrup${r.replaced ? `, əvəz olundu: ${r.replaced}` : ''}${r.skipped ? `, artıq var idi: ${r.skipped}` : ''}${r.other ? `, başqa şöbəyə aid olduğu üçün götürülmədi: ${r.other}` : ''}.`);
     } catch(e) { note('Fayl tanınmadı — hazır qrafik faylı (.json) seçin'); } };
     rd.readAsText(f); };
   inp.click();
@@ -301,7 +302,7 @@ function render(){ document.body.classList.toggle('ro', RO());
   if (view === 'hr' && !(REHBER() && CFG.admin)) view = REHBER() ? 'all' : 'dash';
   if (!CFG.role) view = 'role'; else if (!REHBER() && !R().views.includes(view)) view = 'dash'; else if (REHBER() && !['all','set','hr'].includes(view) && !R().views.includes(view)) view = 'dash';
   if (!['all','role','set','hr'].includes(view) && view !== 'log' && R().waste.length && !R().waste.includes(sub.waste)) sub.waste = R().waste[0];
-  const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO() || view === 'hr') ? 'none' : '';
+  const fab = $('#fab'); if (fab) fab.style.display = (!CFG.role || RO() || view === 'hr' || (!R().waste.length && !['water','box','gi','eq','acc','rep','car'].some(k => R().views.includes(k)))) ? 'none' : '';
   nav(); ({role:rRole, all:rAll, dash:rDash, shift:rShift, water:rWater, box:rBox, waste:rWaste, vac:rVac, gi:rGi, eq:rEq, flt:rFlt, pm:rPm, acc:rAcc, sale:rSale, rep:rRep, car:rCar, log:rLog, hr:rHr, set:rSet})[view]();
   drawLock();
   if (RO() && !['set','all','role','hr'].includes(view)) $('#main').insertAdjacentHTML('afterbegin', `<div class="robar">👁 ${REHBER() ? esc(R().name) + ' — baxış' : 'Baxış rejimi'} — məlumatlar buluddan avtomatik yenilənir${S._at?`. Son yazan: <b>${esc(S._by||'—')}</b>, ${new Date(S._at).toLocaleString('az-AZ')}`:''}</div>`);
@@ -374,6 +375,12 @@ const BASE_CODES = {'İ':['İstirahət',0], 'M':['Məzuniyyət',0], 'B':['Bülle
 const CODE_LABEL = {Gc:'Gecə 20:00-08:00',S:'Gündüz', A:'Gecə', S1:'08:00-18:00', S2:'09:00-18:00', S3:'09:00-17:00', S4:'Sutkalıq', G:'Gündəlik 08-17', BG:'Bayram günü', '1S':'1-ci otaq səhər', '1A':'1-ci otaq axşam', '2S':'2-ci otaq səhər', '2A':'2-ci otaq axşam'};
 const COLORS = {Gc:'#c7d2fe',S:'#dbeafe',A:'#e0e7ff',S1:'#dcfce7',S2:'#d1fae5',S3:'#ccfbf1',S4:'#fde68a',G:'#e0f2fe',BG:'#fecaca','1S':'#dbeafe','2S':'#dcfce7','1A':'#e9d5ff','2A':'#fce7f3','İ':'#f3f4f6',M:'#fef3c7',B:'#fee2e2',E:'#ede9fe'};
 const codeColor = c => COLORS[c] || '#eef2f7';
+/* operatorlar: S1/S2/S3-də hər gün 2 nəfər; baş operatorun S növbəsi S1-də sayılır */
+const isOpG = g => !!g && (g.id === 'operator' || /operator/i.test(g.name || ''));
+const OPL = {S:'08:00-17:00 (baş operator)', S1:'08:00-16:00', S2:'16:00-00:00', S3:'00:00-08:00'};
+const codeLbl = (g, c) => (isOpG(g) && OPL[c]) || CODE_LABEL[c] || BASE_CODES[c]?.[0] || '';
+const opCov = (g, i) => { const n = k => g.emps.filter(e => k.includes(e.codes[i] || '-')).length; return {S1:n(['S', 'S1']), S2:n(['S2']), S3:n(['S3'])}; };
+function opGaps(ym){ const md = S.shifts.months[ym], out = []; ((md && md.groups) || []).filter(g => isOpG(g) && g.emps.length).forEach(g => { for (let i = 0; i < daysIn(ym); i++) { const c = opCov(g, i); for (const k in c) if (c[k] < 2) out.push({ds:`${ym}-${pad(i + 1)}`, k, n:c[k]}); } }); return out; }
 const codeHtml = c => c ? `<span class="code" style="background:${codeColor(c)}">${esc(c)}</span>` : '';
 function monthData(ym, create){
   if (!S.shifts.months[ym] && create) S.shifts.months[ym] = {groups: []};
@@ -408,7 +415,7 @@ function rShift(){
   const g = md.groups[sub.shiftGroup], n = daysIn(M);
   h += `<div class="tabs">${md.groups.map((x,i) => `<button class="${i===sub.shiftGroup?'on':''}" onclick="sub.shiftGroup=${i};sub.paint=null;render()">${esc(x.name)} (${x.emps.length})</button>`).join('')}<button onclick="addGroup()">+ Qrup</button></div>`;
   const allCodes = [...Object.keys(g.codes), ...Object.keys(BASE_CODES).filter(c => !(c in g.codes))];
-  h += `<div class="panel noprint"><div class="pal"><b style="margin-right:6px">Kod:</b>${allCodes.map(c => `<span class="code ${sub.paint===c?'sel':''}" style="background:${codeColor(c)}" title="${esc((CODE_LABEL[c]||BASE_CODES[c]?.[0]||'') + (c in g.codes ? ' — '+g.codes[c]+' saat' : ''))}" onclick="sub.paint=sub.paint==='${c}'?null:'${c}';render()">${esc(c)}</span>`).join('')}
+  h += `<div class="panel noprint"><div class="pal"><b style="margin-right:6px">Kod:</b>${allCodes.map(c => `<span class="code ${sub.paint===c?'sel':''}" style="background:${codeColor(c)}" title="${esc(codeLbl(g, c) + (c in g.codes ? ' — '+g.codes[c]+' saat' : ''))}" onclick="sub.paint=sub.paint==='${c}'?null:'${c}';render()">${esc(c)}</span>`).join('')}
     <span class="code ${sub.paint===''?'sel':''}" onclick="sub.paint=sub.paint===''?null:'';render()">Sil</span>
     <span class="hint" style="margin-left:8px">${sub.paint===null?'Kod seçilməyib — xanaya klik edəndə seçim pəncərəsi açılır':'Seçilib: <b>'+(sub.paint||'boş')+'</b> — xanalara klik edin / sürüşdürün'}</span></div>
     <div class="row" style="margin:10px 0 0"><button class="btn" onclick="addEmp()">+ İşçi</button><button class="btn" onclick="editCodes()">Kodlar və saatlar</button><button class="btn" onclick="rotateDlg()">Rotasiya ilə doldur</button><button class="btn" onclick="renameGroup()">Qrupu adlandır</button><button class="btn" onclick="exportShifts()">Excel-ə ixrac</button><button class="btn" onclick="importPreset()">Hazır qrafik idxalı</button><button class="btn" onclick="window.print()">Çap et</button><button class="btn d" onclick="delGroup()">Qrupu sil</button></div></div>`;
@@ -429,8 +436,10 @@ function rShift(){
   let cov = `<tr><td class="nm muted">Gün üzrə işdə olan</td>`;
   for (let d = 0; d < n; d++) { const k = g.emps.filter(e => (e.codes[d]||'') in g.codes && +g.codes[e.codes[d]] > 0).length; cov += `<td class="d muted" style="cursor:default">${k||''}</td>`; }
   cov += `<td colspan="${sc.length+4}"></td></tr>`;
+  if (isOpG(g) && g.emps.length) { const C = Array.from({length:n}, (_, d) => opCov(g, d));
+    for (const k of ['S1', 'S2', 'S3']) cov += `<tr><td class="nm muted">${k} — nəfər</td>${C.map(c => `<td class="d" style="cursor:default;${c[k] < 2 ? 'background:#fbe3e1;color:var(--bad);font-weight:700' : 'color:var(--mute)'}">${c[k]}</td>`).join('')}<td colspan="${sc.length+4}"></td></tr>`; }
   h += `<div class="tw"><table class="grid" id="grid"><thead>${head}${head2}</thead><tbody>${body}${cov}</tbody></table></div>`;
-  h += `<p class="hint">Saatlar: ${sc.map(c => `<b>${esc(c)}</b> = ${g.codes[c]} saat`).join(' · ')} · İ/boş — istirahət, M — məzuniyyət, B — bülleten, E — ezamiyyət. Sarı — həftəsonu, narıncı — bayram (${S.holidays.filter(x=>inMonth(x.date,M)).map(x=>+x.date.slice(8)).join(', ')||'yoxdur'}).</p>`;
+  h += `<p class="hint">Saatlar: ${sc.map(c => `<b>${esc(c)}</b> = ${isOpG(g) && OPL[c] ? OPL[c] + ', ' : ''}${g.codes[c]} saat`).join(' · ')} · İ/boş — istirahət, M — məzuniyyət, B — bülleten, E — ezamiyyət. Sarı — həftəsonu, narıncı — bayram (${S.holidays.filter(x=>inMonth(x.date,M)).map(x=>+x.date.slice(8)).join(', ')||'yoxdur'}).</p>`;
   $('#main').innerHTML = h;
   // painting
   const grid = $('#grid'); let down = false;
@@ -766,6 +775,13 @@ function dashData(role, ym){
     if (st.stale.length) al.push(`<span class="tag warn">Bağlanmayıb</span> ${st.stale.length} iş 14 gündən çoxdur "${'Davam edir'}" statusundadır — bitibsə "Tamamlanıb" edin`);
     if (st.noPhoto.length) al.push(`<span class="tag warn">Şəkil</span> Bu ay tamamlanan ${st.noPhoto.length} işin şəkli yoxdur`);
     if (inMonth(td, ym) && (!st.last || st.last < addDays(td, -2))) al.push(`<span class="tag warn">Qeydiyyat</span> Təmir işlərinə ${st.last ? dShow(st.last) + ' tarixindən bəri' : 'hələ'} qeyd yazılmayıb`);
+  }
+  if (role === 'sebuhi') {
+    const ds = inMonth(td, ym) ? td : ym + '-01', nm = l => l.map(p => p.name.split(' ').slice(0, 2).join(' ')).join(', '), on = onDuty(ds).filter(x => isOpG(x.g)).flatMap(x => x.list);
+    for (const [k, t, cs] of [['S1', '08:00–16:00', ['S', 'S1']], ['S2', '16:00–00:00', ['S2']], ['S3', '00:00–08:00', ['S3']]]) { const l = on.filter(p => cs.includes(p.code)); card(`${k} · ${dShow(ds).slice(0, 5)}`, l.length + ' nəfər', nm(l) || t, l.length < 2 ? 'var(--bad)' : ''); }
+    const gp = opGaps(ym).filter(x => x.ds >= td), nx = addDays(ym + '-28', 5).slice(0, 7), gn = inMonth(td, ym) ? opGaps(nx) : [];
+    card('Natamam növbə', gp.length, monthName(ym) + ' — qalan günlər', gp.length ? 'var(--bad)' : 'var(--ok)');
+    for (const L of [gp, gn]) if (L.length) al.push(`<span class="tag bad">Növbə</span> 2 nəfərdən az: ${L.slice(0, 10).map(x => dShow(x.ds).slice(0, 5) + ' ' + x.k).join(', ')}${L.length > 10 ? ` və daha ${L.length - 10}` : ''}`);
   }
   if (v.includes('car')) {
     const c = carStats();
@@ -1121,7 +1137,7 @@ function saveCfg(){ try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } 
 const CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyBdQafwNeSJml9fC9pJPZT9G9alcOULX0JIPFlGLooNOPTkf-eFvFxhqkZPJFal1o/exec';
 const ROLES = {
   asif:   {name:'Mühafizə xidməti', who:'Asif', desc:'Növbə qrafikləri, su sayğacı, məişət və satış tullantısı, çirkab sular, maşın qeydiyyatı',
-           views:['dash','shift','water','waste','car','log','set'], waste:['meiset','cirkab','satis'], groups:['operator','nezaretci','paltar','seabreeze']},
+           views:['dash','shift','water','waste','car','log','set'], waste:['meiset','cirkab','satis'], groups:['nezaretci','paltar','seabreeze']},
   perviz: {name:'Klininq şöbəsi', who:'Pərviz', desc:'Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbə qrafiki',
            views:['dash','shift','box','waste','log','set'], waste:['vaxti','emal','plastik'], groups:['klininq']},
   yaver:  {name:'Mühəndis xidməti', who:'Yavər', desc:'Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbə qrafiki',
@@ -1129,7 +1145,9 @@ const ROLES = {
   sehriyar: {name:'Təhvil və satış', who:'Şəhriyar', desc:'İstismardan çıxan avadanlığın təhvil-qəbul aktı, metallom və materialların satışı (çəki, ədəd, şəkil)',
            views:['dash','acc','sale','log','set'], waste:[], groups:[]},
   istedad: {name:'Tikinti və təmir', who:'İstedad', desc:'Kosmetik təmir işlərinin qeydiyyatı və izlənməsi: sahə, iş, icraçı, status, şəkil',
-           views:['dash','rep','log','set'], waste:[], groups:[]}
+           views:['dash','rep','log','set'], waste:[], groups:[]},
+  sebuhi: {name:'Yarımstansiya', who:'Səbuhi', desc:'Operator və elektriklərin növbə qrafiki, növbələrdə nəfər sayına nəzarət',
+           views:['dash','shift','log','set'], waste:[], groups:['operator']}
 };
 const DEPS = Object.keys(ROLES);
 let DEP = 'asif', DBS = {}, DREV = {}, DSYNC = {};

@@ -1,6 +1,6 @@
 # AZZA Əməliyyat Paneli
 
-Üç şöbənin paneli və rəhbər baxışı — bir səhifədə, rol seçimi ilə:
+Şöbələrin panelləri və rəhbər baxışı — bir səhifədə, rol seçimi ilə:
 
 | Panel | Kim | Bölmələr |
 |---|---|---|
@@ -8,9 +8,11 @@
 | Klininq şöbəsi | Pərviz | Boks yuma, vaxtı bitmiş məhsul, təkrar emal, plastik qablar, klininq növbəsi |
 | Mühəndis xidməti | Yavər | Avadanlıq jurnalı, nasazlıq və təmir, planlı texniki xidmət, mexaniklərin növbəsi |
 | Təhvil və satış | Şəhriyar | İstismardan çıxan avadanlığın təhvil-qəbul aktı, metallom və materialların satışı (çəki, ədəd, şəkil) |
-| Rəhbər | Fərid | Üç şöbəyə baxış (redaktə yoxdur) |
+| Tikinti və təmir | İstedad | Kosmetik təmir işlərinin qeydiyyatı |
+| Yarımstansiya | Səbuhi | Operator və elektriklərin növbə qrafiki |
+| Rəhbər | Fərid | Bütün şöbələr (rəhbər açarı ilə redaktə), məzuniyyət və BG uçotu |
 
-Hər şöbənin ayrıca bazası və açarı var; rəhbər açarı yalnız oxuya bilər.
+Hər şöbənin ayrıca bazası və açarı var; rəhbər açarı hamısını oxuya və yaza bilər.
 
 - Bu repoda **heç bir real məlumat yoxdur** — məlumatlar Google Drive-da (Apps Script vasitəsilə) saxlanılır.
 - Bulud linki və açar paneldə **Ayarlar → Bulud** bölməsində hər kompüterdə ayrıca yazılır, kodda saxlanılmır.

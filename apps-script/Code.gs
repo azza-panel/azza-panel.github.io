@@ -7,6 +7,7 @@
  *   db=yaver   — Mühəndis xidməti (Yavər)
  *   db=sehriyar — Təhvil və satış (Şəhriyar)
  *   db=istedad  — Tikinti və təmir (İstedad)
+ *   db=sebuhi   — Yarımstansiya (Səbuhi)
  *   db=rehber  — məzuniyyət və bayram günləri uçotu: YALNIZ rəhbər açarı ilə açılır
  * Rəhbər açarı (VIEW_KEY) bütün bazaları oxuya və hamısına YAZA bilər (tam icazə).
  * Rəhbər şöbəni söndürə və ya tək bir cihazı ayıra bilər (action=ctl) — bağlı olana server məlumat vermir.
@@ -21,7 +22,8 @@ const KEYS = {
   perviz: 'PERVIZ_ACARI',
   yaver:  'YAVER_ACARI',
   sehriyar: 'SEHRIYAR_ACARI',
-  istedad:  'ISTEDAD_ACARI'
+  istedad:  'ISTEDAD_ACARI',
+  sebuhi:   'SEBUHI_ACARI'
 };
 const VIEW_KEY = 'REHBER_ACARI';
 
